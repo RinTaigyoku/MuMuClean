@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MuMuClean · Rhine Lab</title>
+<style>
+  :root {
+    --bg: #e7e5e1;
+    --bg-top: #f1efe9;
+    --bg-deep: #dcd9d2;
+    --bar-bg: rgba(244, 242, 238, 0.84);
+    --bar-border: rgba(17, 18, 20, 0.09);
+
+    --card: rgba(250, 249, 246, 0.86);
+    --card-solid: #faf9f6;
+    --card-border: rgba(17, 18, 20, 0.09);
+    --card-bevel: rgba(255, 255, 255, 0.92);
+    --card-shadow: 0 2px 10px rgba(32, 28, 22, 0.055), 0 12px 32px rgba(32, 28, 22, 0.045);
+
+    --seg-track: rgba(17, 18, 20, 0.065);
+    --seg-active: #ffffff;
+    --seg-shadow: 0 1px 4px rgba(0, 0, 0, 0.09), 0 0 0 0.5px rgba(17, 18, 20, 0.07);
+
+    --ink: #141518;
+    --ink-soft: #4e4d49;
+    --ink-mute: #807e78;
+    --hair: rgba(17, 18, 20, 0.08);
+    --arc: rgba(17, 18, 20, 0.055);
+    --arc-strong: rgba(17, 18, 20, 0.13);
+
+    --accent: #7da81e;
+    --accent-bright: #b9e432;
+    --accent-soft: rgba(125, 168, 30, 0.12);
+
+    --primary-bg: #15171b;
+    --primary-hover: #252931;
+    --primary-ink: #f6f5f1;
+    --sec-bg: rgba(255, 255, 255, 0.78);
+    --sec-hover: #ffffff;
+    --sec-border: rgba(17, 18, 20, 0.13);
+
+    --ok-ink: #16794b;
+    --ok-bg: rgba(22, 121, 75, 0.10);
+    --warn-ink: #b36610;
+    --warn-bg: rgba(179, 102, 16, 0.11);
+    --err-ink: #c13535;
+    --err-bg: rgba(193, 53, 53, 0.11);
+    --idle-ink: #6a6963;
+    --idle-bg: rgba(17, 18, 20, 0.06);
+
+    --console-bg: #14171c;
+    --console-border: rgba(17, 18, 20, 0.14);
+    --console-ink: #dfe3e8;
+    --console-time: #7b8494;
+    --console-ok: #b9e432;
+    --console-warn: #f4bd67;
+    --console-head: #8ad6b4;
+
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  [data-theme="dark"] {
+    --bg: #0f1115;
+    --bg-top: #171b22;
+    --bg-deep: #090b0e;
+    --bar-bg: rgba(22, 25, 31, 0.84);
+    --bar-border: rgba(255, 255, 255, 0.08);
+
+    --card: rgba(24, 27, 34, 0.82);
+    --card-solid: #181b22;
+    --card-border: rgba(255, 255, 255, 0.085);
+    --card-bevel: rgba(255, 255, 255, 0.075);
+    --card-shadow: 0 4px 16px rgba(0, 0, 0, 0.32), 0 16px 40px rgba(0, 0, 0, 0.28);
+
+    --seg-track: rgba(255, 255, 255, 0.06);
+    --seg-active: rgba(255, 255, 255, 0.11);
+    --seg-shadow: 0 2px 8px rgba(0, 0, 0, 0.32), inset 0 0.5px 0 rgba(255, 255, 255, 0.12);
+
+    --ink: #f1f0ec;
+    --ink-soft: #b2b4ba;
+    --ink-mute: #767a84;
+    --hair: rgba(255, 255, 255, 0.075);
+    --arc: rgba(241, 240, 236, 0.045);
+    --arc-strong: rgba(241, 240, 236, 0.11);
+
+    --accent: #b9e432;
+    --accent-bright: #c5f03e;
+    --accent-soft: rgba(185, 228, 50, 0.13);
+
+    --primary-bg: #b9e432;
+    --primary-hover: #c8f147;
+    --primary-ink: #111316;
+    --sec-bg: rgba(255, 255, 255, 0.06);
+    --sec-hover: rgba(255, 255, 255, 0.11);
+    --sec-border: rgba(255, 255, 255, 0.12);
+
+    --ok-ink: #6ee09f;
+    --ok-bg: rgba(110, 224, 159, 0.13);
+    --warn-ink: #f4bd67;
+    --warn-bg: rgba(244, 189, 103, 0.13);
+    --err-ink: #f27e7e;
+    --err-bg: rgba(242, 126, 126, 0.14);
+    --idle-ink: #9ca1ac;
+    --idle-bg: rgba(255, 255, 255, 0.07);
+
+    --console-bg: #0b0d11;
+    --console-border: rgba(255, 255, 255, 0.09);
+    --console-ink: #d7dce4;
+    --console-time: #677080;
+    --console-ok: #c5f03e;
+    --console-warn: #f4bd67;
+    --console-head: #7dd9b0;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    font-family: "Microsoft YaHei UI", "Segoe UI Variable", "Segoe UI", sans-serif;
+    background: radial-gradient(circle at 22% 8%, var(--bg-top), var(--bg) 52%, var(--bg-deep) 100%);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    transition: background-color 0.25s var(--ease), color 0.25s var(--ease);
+  }
+
+  /* Rhine Lab Seamless Optical Architecture Backdrop */
+  .rhine-backdrop {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden;
+  }
+  .rhine-backdrop svg {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+  }
+  .corner-mark {
+    position: fixed; width: 12px; height: 12px; pointer-events: none; z-index: 2;
+    border-color: var(--arc-strong); border-style: solid; border-width: 0;
+  }
+  .cm-bl { left: 10px; bottom: 10px; border-left-width: 1.5px; border-bottom-width: 1.5px; }
+  .cm-br { right: 10px; bottom: 10px; border-right-width: 1.5px; border-bottom-width: 1.5px; }
+
+  /* App Shell */
+  .app-shell {
+    position: relative; z-index: 1;
+    display: flex; flex-direction: column;
+    width: 100%; height: 100%;
+  }
+
+  /* Unified macOS x Rhine Lab Titlebar */
+  .titlebar {
+    height: 58px; flex: 0 0 58px;
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+    padding: 0 14px 0 20px;
+    background: var(--bar-bg);
+    backdrop-filter: blur(22px) saturate(150%);
+    border-bottom: 1px solid var(--bar-border);
+    transition: background-color 0.25s var(--ease);
+  }
+
+  .brand-lockup {
+    display: flex; align-items: center; gap: 12px;
+    min-width: 0; cursor: default;
+  }
+  .brand-infinity {
+    width: 36px; height: 22px; flex-shrink: 0; color: var(--ink);
+  }
+  .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
+  .brand-name {
+    font-size: 14px; font-weight: 700; letter-spacing: 0.08em; color: var(--ink);
+    display: flex; align-items: center; gap: 8px; white-space: nowrap;
+  }
+  .brand-ver {
+    font-family: "Cascadia Mono", "Consolas", monospace;
+    font-size: 10.5px; font-weight: 600; color: var(--accent);
+    background: var(--accent-soft); padding: 1px 6px; border-radius: 99px;
+    letter-spacing: 0.03em;
+  }
+  .brand-sub {
+    font-family: "Cascadia Mono", "Consolas", monospace;
+    font-size: 9.5px; letter-spacing: 0.12em; color: var(--ink-mute); margin-top: 2px;
+  }
+
+  /* macOS Segmented Navigation Pill (Centered) */
+  .seg-nav {
+    display: inline-flex; align-items: center; gap: 3px;
+    background: var(--seg-track); padding: 4px; border-radius: 11px;
+    border: 1px solid var(--hair);
+  }
+  .seg-btn {
+    border: none; background: transparent; color: var(--ink-soft);
+    font-family: inherit; font-size: 12.5px; font-weight: 500;
+    padding: 6px 15px; border-radius: 8px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+    transition: all 0.2s var(--ease); position: relative;
+  }
+  .seg-btn:hover { color: var(--ink); }
+  .seg-btn.active {
+    background: var(--seg-active); color: var(--ink); font-weight: 600;
+    box-shadow: var(--seg-shadow);
+  }
+  .seg-btn.active::after {
+    content: ""; position: absolute; left: 16px; right: 16px; bottom: 2px; height: 2px;
+    border-radius: 2px; background: var(--accent);
+  }
+  .seg-idx {
+    font-family: "Cascadia Mono", "Consolas", monospace;
+    font-size: 10px; opacity: 0.65;
+  }
+  .seg-btn.active .seg-idx { color: var(--accent); opacity: 1; }
+
+  /* Right Controls: Theme Segmented Switch + Ergonomic Top-Right Window Buttons */
+  .bar-right {
+    display: flex; align-items: center; justify-content: flex-end; gap: 12px;
+  }
+  .theme-seg {
+    display: inline-flex; align-items: center; gap: 2px;
+    background: var(--seg-track); padding: 3px; border-radius: 9px;
+    border: 1px solid var(--hair);
+  }
+  .theme-btn {
+    border: none; background: transparent; color: var(--ink-mute);
+    font-family: inherit; font-size: 11.5px; font-weight: 500;
+    padding: 4px 10px; border-radius: 6px; cursor: pointer; white-space: nowrap;
+    transition: all 0.18s var(--ease);
+  }
+  .theme-btn:hover { color: var(--ink); }
+  .theme-btn.active {
+    background: var(--seg-active); color: var(--ink); font-weight: 600;
+    box-shadow: var(--seg-shadow);
+  }
+
+  .win-controls {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding-left: 8px; border-left: 1px solid var(--hair);
+  }
+  .win-btn {
+    width: 32px; height: 30px; border: none; background: transparent;
+    border-radius: 7px; color: var(--ink-soft); cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: background-color 0.16s ease, color 0.16s ease;
+  }
+  .win-btn:hover { background: var(--seg-track); color: var(--ink); }
+  .win-btn.close:hover { background: #e04343; color: #ffffff; }
+
+  /* Scrollable Main Workspace (Centered, Balanced, Responsive) */
+  .workspace {
+    flex: 1 1 auto; overflow-y: auto; overflow-x: hidden;
+    padding: 20px 26px 24px;
+  }
+  .workspace::-webkit-scrollbar { width: 7px; }
+  .workspace::-webkit-scrollbar-track { background: transparent; }
+  .workspace::-webkit-scrollbar-thumb { background: var(--hair); border-radius: 99px; }
+  .workspace::-webkit-scrollbar-thumb:hover { background: var(--arc-strong); }
+
+  .container {
+    max-width: 1020px; margin: 0 auto;
+    display: flex; flex-direction: column; gap: 16px;
+  }
+
+  /* Prominent Environment Detection Banner (MuMu Global + MAA Paths — Front & Center!) */
+  .env-strip {
+    display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: stretch;
+  }
+  .env-card {
+    background: var(--card); backdrop-filter: blur(18px);
+    border: 1px solid var(--card-border); border-radius: 13px;
+    padding: 12px 14px; box-shadow: var(--card-shadow), inset 0 1px 0 var(--card-bevel);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    position: relative; overflow: hidden; min-width: 0;
+  }
+  .env-card::before {
+    content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px;
+    border-radius: 0 3px 3px 0; background: var(--accent);
+  }
+  .env-card.is-warn::before { background: var(--warn-ink); }
+  .env-card.is-err::before { background: var(--err-ink); }
+  .env-left { display: flex; align-items: center; gap: 11px; min-width: 0; flex: 1 1 auto; }
+  .env-icon {
+    width: 36px; height: 36px; border-radius: 9px; flex-shrink: 0;
+    background: var(--accent-soft); color: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .env-card.is-warn .env-icon { background: var(--warn-bg); color: var(--warn-ink); }
+  .env-card.is-err .env-icon { background: var(--err-bg); color: var(--err-ink); }
+  .env-meta { min-width: 0; flex: 1 1 auto; }
+  .env-label {
+    font-size: 12.5px; font-weight: 700; color: var(--ink);
+    display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden;
+  }
+  .env-sub {
+    font-weight: 500; color: var(--ink-mute); font-size: 11.5px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+  }
+  .env-path {
+    font-family: "Cascadia Mono", "Consolas", "Microsoft YaHei UI", monospace;
+    font-size: 11.8px; color: var(--ink-soft); margin-top: 3px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .env-right {
+    display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex-shrink: 0;
+  }
+  .env-actions {
+    display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
+  }
+  .env-mini-btn {
+    border: 1px solid var(--sec-border); background: var(--sec-bg); color: var(--ink-soft);
+    border-radius: 6px; padding: 2px 7px; font-family: inherit; font-size: 11px; font-weight: 600;
+    cursor: pointer; line-height: 1.45; white-space: nowrap; flex-shrink: 0;
+    transition: all 0.18s var(--ease);
+  }
+  .env-mini-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .env-mini-btn.emph { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .env-mini-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .env-custom-tag {
+    font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px;
+    background: var(--accent-soft); color: var(--accent); display: none;
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .env-custom-tag.show { display: inline-block; }
+  .env-refresh {
+    background: var(--card); border: 1px solid var(--card-border);
+    border-radius: 13px; padding: 0 16px; cursor: pointer;
+    color: var(--ink); font-family: inherit; font-size: 12.5px; font-weight: 600;
+    box-shadow: var(--card-shadow), inset 0 1px 0 var(--card-bevel);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+    transition: all 0.2s var(--ease); min-width: 86px;
+  }
+  .env-refresh:hover { transform: translateY(-1px); border-color: var(--accent); color: var(--accent); }
+  .env-refresh:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+  /* Status Pills (100% Chinese) */
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+    font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 99px;
+    background: var(--idle-bg); color: var(--idle-ink); white-space: nowrap;
+  }
+  .pill::before {
+    content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor;
+  }
+  .pill.ok { background: var(--ok-bg); color: var(--ok-ink); }
+  .pill.warn { background: var(--warn-bg); color: var(--warn-ink); }
+  .pill.err { background: var(--err-bg); color: var(--err-ink); }
+
+  /* Tab Pages */
+  .page { display: none; flex-direction: column; gap: 16px; animation: fadeUp 0.22s var(--ease); }
+  .page.active { display: flex; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* macOS x Rhine Lab Frosted Card */
+  .card {
+    background: var(--card); backdrop-filter: blur(20px);
+    border: 1px solid var(--card-border); border-radius: 14px;
+    box-shadow: var(--card-shadow), inset 0 1px 0 var(--card-bevel);
+    overflow: hidden; position: relative;
+  }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    padding: 14px 20px; border-bottom: 1px solid var(--hair);
+  }
+  .card-head-left { display: flex; align-items: center; gap: 10px; }
+  .rhine-tag {
+    font-family: "Cascadia Mono", "Consolas", monospace;
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.05em;
+    padding: 2px 7px; border-radius: 5px;
+    background: var(--primary-bg); color: var(--accent-bright);
+  }
+  [data-theme="dark"] .rhine-tag {
+    background: var(--accent-soft); color: var(--accent-bright);
+  }
+  .card-title { font-size: 14px; font-weight: 700; color: var(--ink); }
+  .card-sub-tag {
+    font-family: "Cascadia Mono", "Consolas", monospace;
+    font-size: 10px; letter-spacing: 0.1em; color: var(--ink-mute);
+  }
+  .card-body { padding: 18px 20px; }
+
+  /* Balanced Left-Info / Right-Action Hero Card (Fixes Left-Piling!) */
+  .hero-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 24px;
+    flex-wrap: wrap;
+  }
+  .hero-left { display: flex; align-items: center; gap: 18px; flex: 1 1 360px; min-width: 0; }
+  .score-ring {
+    width: 68px; height: 68px; flex-shrink: 0; position: relative;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .score-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+  .score-ring .ring-bg { stroke: var(--hair); stroke-width: 5; fill: none; }
+  .score-ring .ring-fg {
+    stroke: var(--accent); stroke-width: 5; fill: none; stroke-linecap: round;
+    transition: stroke-dashoffset 0.45s var(--ease);
+  }
+  .score-num {
+    font-family: "Cascadia Mono", "Consolas", monospace;
+    font-size: 16px; font-weight: 700; color: var(--ink);
+  }
+  .hero-info h2 { font-size: 16.5px; font-weight: 700; color: var(--ink); line-height: 1.35; }
+  .hero-info p { font-size: 12.5px; color: var(--ink-soft); margin-top: 5px; line-height: 1.55; }
+
+  .action-group {
+    display: flex; align-items: center; gap: 10px; flex-shrink: 0;
+  }
+
+  /* Tactile Rhine Lab x macOS Buttons */
+  .btn {
+    border: 1px solid transparent; border-radius: 10px;
+    padding: 10px 20px; font-family: inherit; font-size: 13px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    transition: all 0.2s var(--ease); white-space: nowrap;
+  }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none !important; }
+  .btn-primary {
+    background: var(--primary-bg); color: var(--primary-ink);
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.16);
+    position: relative; overflow: hidden;
+  }
+  .btn-primary::before {
+    content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px;
+    background: var(--accent-bright); border-radius: 0 3px 3px 0;
+  }
+  [data-theme="dark"] .btn-primary::before { background: #111316; }
+  .btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); }
+  .btn-sec {
+    background: var(--sec-bg); color: var(--ink); border-color: var(--sec-border);
+  }
+  .btn-sec:hover { background: var(--sec-hover); border-color: var(--accent); transform: translateY(-1px); }
+  .btn-sm { padding: 7px 14px; font-size: 12px; border-radius: 8px; }
+
+  /* 2x3 Airy Frosted Shield Grid */
+  .shield-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+  }
+  .shield-item {
+    background: var(--card); border: 1px solid var(--card-border); border-radius: 12px;
+    padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    box-shadow: inset 0 1px 0 var(--card-bevel);
+    transition: border-color 0.2s var(--ease);
+  }
+  .shield-item:hover { border-color: var(--arc-strong); }
+  .shield-text { min-width: 0; }
+  .shield-title { font-size: 13px; font-weight: 600; color: var(--ink); }
+  .shield-desc { font-size: 11.8px; color: var(--ink-mute); margin-top: 3px; line-height: 1.45; }
+
+  /* Feature Setting Rows (Page 2: Update & Bloat Trim) */
+  .setting-card-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 24px;
+    flex-wrap: wrap;
+  }
+  .setting-info { flex: 1 1 420px; min-width: 0; }
+  .setting-info p { font-size: 12.8px; color: var(--ink-soft); line-height: 1.7; }
+  .setting-bullets {
+    list-style: none; margin-top: 8px; display: flex; flex-direction: column; gap: 5px;
+  }
+  .setting-bullets li {
+    font-size: 12.2px; color: var(--ink-soft); padding-left: 14px; position: relative; line-height: 1.55;
+  }
+  .setting-bullets li::before {
+    content: ""; position: absolute; left: 0; top: 8px; width: 5px; height: 5px;
+    border-radius: 50%; background: var(--accent);
+  }
+  .guarantee-banner {
+    margin-top: 12px; padding: 9px 13px; border-radius: 9px;
+    background: var(--ok-bg); color: var(--ok-ink);
+    font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 8px;
+  }
+  .status-line {
+    margin-top: 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    font-size: 12px; color: var(--ink-mute);
+  }
+  .setting-actions {
+    display: flex; flex-direction: column; gap: 9px; min-width: 176px; flex-shrink: 0;
+  }
+
+  /* Compact vertical rhythm on Page 2 (Update & Bloat Trim) so full log fits 740px viewport without clipping */
+  #page-1 { gap: 12px; }
+  #page-1 .card-head { padding: 10px 18px; }
+  #page-1 .card-body { padding: 13px 18px; }
+  #page-1 .setting-info p { font-size: 12.4px; line-height: 1.5; }
+  #page-1 .setting-bullets { margin-top: 5px; gap: 3px; }
+  #page-1 .setting-bullets li { font-size: 11.9px; line-height: 1.44; }
+  #page-1 .setting-bullets li::before { top: 6px; }
+  #page-1 .guarantee-banner { margin-top: 8px; padding: 7px 12px; font-size: 11.8px; }
+  #page-1 .status-line { margin-top: 8px; font-size: 11.8px; }
+  #miniLogSys { height: 116px; padding: 11px 15px; }
+
+  /* High-Clarity DirectWrite Console (Crisp Chinese Typography, Never Squished!) */
+  .console-box {
+    background: var(--console-bg); border: 1px solid var(--console-border);
+    border-radius: 12px; padding: 14px 16px;
+    font-family: "Microsoft YaHei UI", "Cascadia Mono", "Consolas", sans-serif;
+    font-size: 12.8px; line-height: 1.75; color: var(--console-ink);
+    overflow-y: auto; user-select: text;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .console-box.compact { height: 124px; }
+  .console-box.tall { height: 262px; }
+  .console-box.full { height: 248px; }
+  .console-box::-webkit-scrollbar { width: 6px; }
+  .console-box::-webkit-scrollbar-track { background: transparent; }
+  .console-box::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 99px; }
+
+  .log-line { display: block; }
+  .log-time {
+    font-family: "Cascadia Mono", "Consolas", monospace;
+    font-size: 11.8px; color: var(--console-time); margin-right: 8px;
+  }
+  .log-ok { color: var(--console-ok); }
+  .log-warn { color: var(--console-warn); }
+  .log-head { color: var(--console-head); font-weight: 600; }
+
+  /* About Footer Grid */
+  .about-grid {
+    display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+  }
+  .about-text { flex: 1 1 460px; font-size: 12.4px; color: var(--ink-soft); line-height: 1.8; }
+  .about-text code {
+    font-family: "Cascadia Mono", "Consolas", monospace; font-size: 11.8px;
+    background: var(--seg-track); padding: 2px 6px; border-radius: 5px; color: var(--ink);
+  }
+
+  /* Responsive refinement for narrower windows (down to 920x620) */
+  @media (max-width: 1020px) {
+    .titlebar { display: flex; justify-content: space-between; gap: 10px; padding: 0 10px 0 14px; }
+    .brand-sub { display: none; }
+    .seg-btn { padding: 6px 11px; font-size: 12px; }
+    .seg-idx { display: none; }
+    .theme-btn { padding: 4px 8px; }
+    .bar-right { gap: 8px; }
+  }
+  @media (max-width: 960px) {
+    .env-strip { grid-template-columns: 1fr 1fr; }
+    .env-refresh { grid-column: span 2; flex-direction: row; padding: 10px 16px; }
+    .shield-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body data-theme="light">
+  <!-- Rhine Lab Seamless Optical Backdrop -->
+  <div class="rhine-backdrop">
+    <svg viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" fill="none">
+      <circle cx="540" cy="430" r="350" stroke="var(--arc)" stroke-width="1"/>
+      <path d="M 225 270 A 350 350 0 0 1 820 205" stroke="var(--arc-strong)" stroke-width="1.2"/>
+      <circle cx="540" cy="430" r="490" stroke="var(--arc)" stroke-width="1" stroke-dasharray="5 13"/>
+      <line x1="0" y1="430" x2="1200" y2="430" stroke="var(--arc)" stroke-width="1"/>
+    </svg>
+  </div>
+  <div class="corner-mark cm-bl"></div>
+  <div class="corner-mark cm-br"></div>
+
+  <div class="app-shell">
+    <!-- Top Unified Command Bar (Window Controls Ergonomically on Top-Right) -->
+    <header class="titlebar" id="titlebar">
+      <div class="brand-lockup" data-drag="1">
+        <svg class="brand-infinity" viewBox="0 0 140 70" fill="none">
+          <path d="M38 11 C21 11 11 21 11 35 C11 49 21 59 38 59 C54 59 62 47 70 35 C78 23 86 11 102 11 C119 11 129 21 129 35 C129 49 119 59 102 59 C86 59 78 47 70 35 C62 23 54 11 38 11 Z" stroke="currentColor" stroke-width="7.2" stroke-linejoin="round"/>
+          <line x1="29" y1="35" x2="47" y2="35" stroke="var(--accent)" stroke-width="5.6" stroke-linecap="round"/>
+          <line x1="38" y1="26" x2="38" y2="44" stroke="var(--accent)" stroke-width="5.6" stroke-linecap="round"/>
+          <line x1="93" y1="35" x2="111" y2="35" stroke="currentColor" stroke-width="5.6" stroke-linecap="round"/>
+        </svg>
+        <div class="brand-text" data-drag="1">
+          <div class="brand-name" data-drag="1">MuMuClean <span class="brand-ver">2.0</span></div>
+          <div class="brand-sub" data-drag="1">RHINE LAB · 国际版专精</div>
+        </div>
+      </div>
+
+      <nav class="seg-nav" id="segNav">
+        <button class="seg-btn active" data-tab="0"><span class="seg-idx">01</span>广告防护</button>
+        <button class="seg-btn" data-tab="1"><span class="seg-idx">02</span>更新与精简</button>
+        <button class="seg-btn" data-tab="2"><span class="seg-idx">03</span>MAA 体检</button>
+        <button class="seg-btn" data-tab="3"><span class="seg-idx">04</span>运行日志</button>
+      </nav>
+
+      <div class="bar-right">
+        <div class="theme-seg" id="themeSeg">
+          <button class="theme-btn active" data-theme-pref="auto">自动</button>
+          <button class="theme-btn" data-theme-pref="light">浅色</button>
+          <button class="theme-btn" data-theme-pref="dark">深色</button>
+        </div>
+        <div class="win-controls">
+          <button class="win-btn" id="btnMin" title="最小化">
+            <svg width="12" height="12" viewBox="0 0 12 12"><line x1="2" y1="6" x2="10" y2="6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          </button>
+          <button class="win-btn" id="btnMax" title="最大化 / 还原">
+            <svg width="11" height="11" viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.35"/></svg>
+          </button>
+          <button class="win-btn close" id="btnClose" title="关闭">
+            <svg width="12" height="12" viewBox="0 0 12 12"><line x1="2.5" y1="2.5" x2="9.5" y2="9.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><line x1="9.5" y1="2.5" x2="2.5" y2="9.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <div class="container">
+        <!-- Prominent Environment Confirmation Strip (Emulator Path + MAA Path Front & Center) -->
+        <section class="env-strip">
+          <div class="env-card" id="envMumuCard">
+            <div class="env-left">
+              <div class="env-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="18" x2="12" y2="21"/></svg>
+              </div>
+              <div class="env-meta">
+                <div class="env-label"><span>MuMuPlayer 国际版</span><span class="env-sub" id="envMumuVer">检测中…</span><span class="env-custom-tag" id="tagMumuCustom">手动</span></div>
+                <div class="env-path" id="envMumuPath">正在定位安装目录…</div>
+              </div>
+            </div>
+            <div class="env-right">
+              <span class="pill" id="envMumuPill">检测中</span>
+              <div class="env-actions">
+                <button class="env-mini-btn" id="btnPickMumu" title="手动选择 MuMuPlayer 国际版安装目录">选择目录</button>
+                <button class="env-mini-btn" id="btnResetMumu" title="恢复自动检测 MuMu 安装目录" style="display:none">自动</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="env-card" id="envMaaCard">
+            <div class="env-left">
+              <div class="env-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              </div>
+              <div class="env-meta">
+                <div class="env-label"><span>MAA 兼容保护</span><span class="env-sub" id="envMaaDll"></span><span class="env-custom-tag" id="tagMaaCustom">手动</span></div>
+                <div class="env-path" id="envMaaPath">正在定位 MAA 目录…</div>
+              </div>
+            </div>
+            <div class="env-right">
+              <span class="pill" id="envMaaPill">检测中</span>
+              <div class="env-actions">
+                <button class="env-mini-btn" id="btnPickMaa" title="手动选择 MAA 程序目录">选择目录</button>
+                <button class="env-mini-btn" id="btnResetMaa" title="恢复自动检测 MAA 目录" style="display:none">自动</button>
+              </div>
+            </div>
+          </div>
+
+          <button class="env-refresh" id="btnRescan" title="重新扫描模拟器、MAA 与规则状态">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            <span>重新检测</span>
+          </button>
+        </section>
+
+        <!-- PAGE 0: 广告防护 -->
+        <section class="page active" id="page-0">
+          <div class="card">
+            <div class="card-head">
+              <div class="card-head-left">
+                <span class="rhine-tag">01</span>
+                <span class="card-title">全面广告防护与恢复</span>
+              </div>
+              <span class="card-sub-tag">RHINE LAB · 全面可逆</span>
+            </div>
+            <div class="card-body">
+              <div class="hero-row">
+                <div class="hero-left">
+                  <div class="score-ring">
+                    <svg viewBox="0 0 68 68">
+                      <circle class="ring-bg" cx="34" cy="34" r="28"/>
+                      <circle class="ring-fg" id="scoreArc" cx="34" cy="34" r="28" stroke-dasharray="175.93" stroke-dashoffset="175.93"/>
+                    </svg>
+                    <span class="score-num" id="scoreText">0/6</span>
+                  </div>
+                  <div class="hero-info">
+                    <h2 id="heroTitle">正在检测当前广告防护状态…</h2>
+                    <p id="heroDesc">保留 MuMu 原桌面、完整 APK / XAPK 安装服务与所有模拟器内用户应用，所有改动均支持一键恢复。</p>
+                  </div>
+                </div>
+                <div class="action-group">
+                  <button class="btn btn-sec" id="btnRestoreAds">恢复去广告前状态</button>
+                  <button class="btn btn-primary" id="btnApplyAds">全面去除广告</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="shield-grid">
+            <div class="shield-item">
+              <div class="shield-text">
+                <div class="shield-title">Windows 广告 WebView 隔离</div>
+                <div class="shield-desc">阻断商店与推广网页进程出站，不影响模拟器主程序</div>
+              </div>
+              <span class="pill" id="pFw">未检测</span>
+            </div>
+            <div class="shield-item">
+              <div class="shield-text">
+                <div class="shield-title">启动开屏广告索引与缓存清理</div>
+                <div class="shield-desc">清空锁定开屏索引，备份并清理已下载的推广缓存图</div>
+              </div>
+              <span class="pill" id="pSplash">未检测</span>
+            </div>
+            <div class="shield-item">
+              <div class="shield-text">
+                <div class="shield-title">Android 广告与追踪组件</div>
+                <div class="shield-desc">精准停用 4 个广告追踪组件，完整保留商店与安装服务</div>
+              </div>
+              <span class="pill" id="pComp">未检测</span>
+            </div>
+            <div class="shield-item">
+              <div class="shield-text">
+                <div class="shield-title">商店悬浮窗防弹窗权限</div>
+                <div class="shield-desc">限制商店悬浮窗弹出推广窗口，不影响正常软件界面</div>
+              </div>
+              <span class="pill" id="pOverlay">未检测</span>
+            </div>
+            <div class="shield-item">
+              <div class="shield-text">
+                <div class="shield-title">桌面与商店推广域名过滤</div>
+                <div class="shield-desc">仅按 UID 拦截原桌面与商店的推广请求，不波及用户游戏</div>
+              </div>
+              <span class="pill" id="pNet">未检测</span>
+            </div>
+            <div class="shield-item">
+              <div class="shield-text">
+                <div class="shield-title">轻量启动自恢复助手</div>
+                <div class="shield-desc">事件驱动唤醒、空闲 CPU 0%，重启模拟器自动恢复规则</div>
+              </div>
+              <span class="pill" id="pHelper">未检测</span>
+            </div>
+          </div>
+
+          <div class="console-box compact" id="miniLogAds"></div>
+        </section>
+
+        <!-- PAGE 1: 更新与精简 -->
+        <section class="page" id="page-1">
+          <div class="card">
+            <div class="card-head">
+              <div class="card-head-left">
+                <span class="rhine-tag">01</span>
+                <span class="card-title">MuMu 模拟器版本更新提示控制</span>
+              </div>
+              <span class="pill" id="pUpdate">默认</span>
+            </div>
+            <div class="card-body">
+              <div class="setting-card-row">
+                <div class="setting-info">
+                  <p>独立控制 MuMu 国际版自身的版本检查与更新弹窗，随时可一键恢复到官方原状。</p>
+                  <ul class="setting-bullets">
+                    <li>按 SHA-256 校验备份并停用独立更新器（<code>MuMuNxUpdater.exe</code>），同步建立出站拦截规则</li>
+                    <li>仅针对模拟器本体更新，完全不影响用户安装的 App、APK / XAPK 覆盖更新与游戏内热更新</li>
+                    <li>若当前开着的管理器还残留旧更新红点，重开一次管理器即可消除</li>
+                  </ul>
+                  <div class="status-line">
+                    <span>当前说明：</span><span id="txtUpdateStatus">正在读取…</span>
+                  </div>
+                </div>
+                <div class="setting-actions">
+                  <button class="btn btn-primary" id="btnDisableUpd">禁用版本更新提示</button>
+                  <button class="btn btn-sec" id="btnRestoreUpd">恢复版本更新提示</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div class="card-head-left">
+                <span class="rhine-tag">02</span>
+                <span class="card-title">后台冗余进程与远程服务精简（不降帧）</span>
+              </div>
+              <span class="pill" id="pPerf">未精简</span>
+            </div>
+            <div class="card-body">
+              <div class="setting-card-row">
+                <div class="setting-info">
+                  <p>清理 MuMu 国际版常驻后台、且与游戏运行和 MAA 无关的冗余服务与上报进程。</p>
+                  <ul class="setting-bullets">
+                    <li>停止并禁用 MuMu 远程控制服务，消除不开模拟器也常驻后台的 3 个远程守护进程</li>
+                    <li>按 SHA-256 可逆隔离后台统计上报与崩溃上报组件（统计器、崩溃上报、Crashpad、MD5 上报）</li>
+                  </ul>
+                  <div class="guarantee-banner">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg>
+                    <span>零降帧保障：绝不降低 FPS 帧率上限，绝不修改 CPU、内存、显存、Vulkan 渲染器或 MAA 增强截图。</span>
+                  </div>
+                  <div class="status-line">
+                    <span>当前说明：</span><span id="txtPerfStatus">正在读取…</span>
+                  </div>
+                </div>
+                <div class="setting-actions">
+                  <button class="btn btn-primary" id="btnTrimPerf">精简后台冗余进程</button>
+                  <button class="btn btn-sec" id="btnRestorePerf">恢复后台服务与组件</button>
+                  <button class="btn btn-sec btn-sm" id="btnLegacyFps" style="display:none;">恢复旧版帧率备份</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="console-box compact" id="miniLogSys"></div>
+        </section>
+
+        <!-- PAGE 2: MAA 体检 -->
+        <section class="page" id="page-2">
+          <div class="shield-grid">
+            <div class="shield-item">
+              <div class="shield-text">
+                <div class="shield-title">MAA 兼容与 ADB 零侵入保护</div>
+                <div class="shield-desc" id="descMaaGuard">复用 MuMu 自带 ADB，绝不重启 ADB 服务或改动 MAA 配置</div>
+              </div>
+              <span class="pill" id="pMaaGuard">检测中</span>
+            </div>
+            <div class="shield-item">
+              <div class="shield-text">
+                <div class="shield-title">MuMu 增强截图接口校验</div>
+                <div class="shield-desc">校验 external_renderer_ipc.dll 核心渲染截图组件是否完整</div>
+              </div>
+              <span class="pill" id="pMaaDll">检测中</span>
+            </div>
+            <div class="shield-item">
+              <div class="shield-text">
+                <div class="shield-title">APK / XAPK 安装服务链路</div>
+                <div class="shield-desc" id="descApk">校验 MuMu 商店主包、XAPK 安装器与 Android 系统安装器</div>
+              </div>
+              <span class="pill" id="pApk">检测中</span>
+            </div>
+            <div class="shield-item">
+              <div class="shield-text">
+                <div class="shield-title">用户应用与帧率零修改保障</div>
+                <div class="shield-desc">绝不修改模拟器内用户程序、游戏网络、FPS、CPU 与渲染器</div>
+              </div>
+              <span class="pill ok">完好</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div class="card-head-left">
+                <span class="rhine-tag">02</span>
+                <span class="card-title">全面只读体检报告</span>
+              </div>
+              <div class="action-group">
+                <button class="btn btn-sec btn-sm" id="btnCopyAudit">复制体检报告</button>
+                <button class="btn btn-primary btn-sm" id="btnRunAudit">运行全面只读体检</button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="console-box tall" id="auditBox">正在准备只读体检报告…</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAGE 3: 运行日志与关于 -->
+        <section class="page" id="page-3">
+          <div class="card">
+            <div class="card-head">
+              <div class="card-head-left">
+                <span class="rhine-tag">01</span>
+                <span class="card-title">完整运行日志</span>
+              </div>
+              <div class="action-group">
+                <button class="btn btn-sec btn-sm" id="btnClearLog">清空显示</button>
+                <button class="btn btn-sec btn-sm" id="btnCopyLog">复制全部日志</button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="console-box full" id="fullLog"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div class="card-head-left">
+                <span class="rhine-tag">02</span>
+                <span class="card-title">程序信息与安全说明</span>
+              </div>
+              <span class="card-sub-tag">RHINE LAB · v2.0.0</span>
+            </div>
+            <div class="card-body">
+              <div class="about-grid">
+                <div class="about-text">
+                  <div><strong>MuMuClean 2.0</strong> · 专用于 MuMuPlayer 国际版 · 由 <strong>RinTaigyoku</strong> 维护</div>
+                  <div>恢复点目录：<code id="txtStateDir">C:\ProgramData\MuMuAdCleaner</code>（用于一键精确恢复，请勿手动删除）</div>
+                  <div>程序无任何遥测上报；关闭主窗口后零后台驻留；启动助手仅靠窗口事件按需触发（空闲 CPU 0%），不拖慢模拟器与 MAA。</div>
+                </div>
+                <div class="action-group">
+                  <button class="btn btn-sec btn-sm" id="btnOpenState">打开恢复点目录</button>
+                  <button class="btn btn-primary btn-sm" id="btnOpenRepo">GitHub 项目主页 ↗</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+<script>
+(function () {
+  function post(action, extra) {
+    if (window.chrome && window.chrome.webview) {
+      window.chrome.webview.postMessage(Object.assign({ action: action }, extra || {}));
+    }
+  }
+
+  // Titlebar drag & double-click maximize
+  var titlebar = document.getElementById('titlebar');
+  titlebar.addEventListener('mousedown', function (e) {
+    if (e.button !== 0) return;
+    if (e.target.closest('button')) return;
+    if (e.detail === 2) { post('winMax'); return; }
+    post('winDrag');
+  });
+
+  document.getElementById('btnMin').addEventListener('click', function () { post('winMin'); });
+  document.getElementById('btnMax').addEventListener('click', function () { post('winMax'); });
+  document.getElementById('btnClose').addEventListener('click', function () { post('winClose'); });
+
+  // Tab switching
+  function scrollLogsToBottom() {
+    ['miniLogAds', 'miniLogSys', 'fullLog'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.scrollTop = el.scrollHeight;
+    });
+  }
+  function switchTab(idx) {
+    document.querySelectorAll('#segNav .seg-btn').forEach(function (b) {
+      b.classList.toggle('active', Number(b.dataset.tab) === idx);
+    });
+    document.querySelectorAll('.page').forEach(function (p, i) {
+      p.classList.toggle('active', i === idx);
+    });
+    scrollLogsToBottom();
+  }
+  window.__switchTab = switchTab;
+  document.querySelectorAll('#segNav .seg-btn').forEach(function (b) {
+    b.addEventListener('click', function () { switchTab(Number(b.dataset.tab)); });
+  });
+
+  // Theme switcher
+  function setThemeUi(pref, resolvedDark) {
+    document.body.setAttribute('data-theme', resolvedDark ? 'dark' : 'light');
+    document.querySelectorAll('#themeSeg .theme-btn').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.themePref === pref);
+    });
+  }
+  window.__setTheme = setThemeUi;
+  document.querySelectorAll('#themeSeg .theme-btn').forEach(function (b) {
+    b.addEventListener('click', function () { post('setTheme', { value: b.dataset.themePref }); });
+  });
+
+  // Action buttons
+  document.getElementById('btnRescan').addEventListener('click', function () { post('scan'); });
+  document.getElementById('btnPickMumu').addEventListener('click', function () { post('pickMumuPath'); });
+  document.getElementById('btnResetMumu').addEventListener('click', function () { post('resetMumuPath'); });
+  document.getElementById('btnPickMaa').addEventListener('click', function () { post('pickMaaPath'); });
+  document.getElementById('btnResetMaa').addEventListener('click', function () { post('resetMaaPath'); });
+  document.getElementById('btnApplyAds').addEventListener('click', function () { post('applyAds'); });
+  document.getElementById('btnRestoreAds').addEventListener('click', function () { post('restoreAds'); });
+  document.getElementById('btnDisableUpd').addEventListener('click', function () { post('disableUpdate'); });
+  document.getElementById('btnRestoreUpd').addEventListener('click', function () { post('restoreUpdate'); });
+  document.getElementById('btnTrimPerf').addEventListener('click', function () { post('trimPerf'); });
+  document.getElementById('btnRestorePerf').addEventListener('click', function () { post('restorePerf'); });
+  document.getElementById('btnLegacyFps').addEventListener('click', function () { post('restoreLegacyFps'); });
+  document.getElementById('btnRunAudit').addEventListener('click', function () { post('audit'); });
+  document.getElementById('btnOpenState').addEventListener('click', function () { post('openStateDir'); });
+  document.getElementById('btnOpenRepo').addEventListener('click', function () { post('openRepo'); });
+
+  var logLines = [];
+  function renderLogs() {
+    var html = logLines.map(function (item) {
+      var cls = 'log-line';
+      if (item.text.indexOf('PASS') >= 0 || item.text.indexOf('已生效') >= 0 || item.text.indexOf('完成') >= 0 || item.text.indexOf('恢复') >= 0) cls += ' log-ok';
+      else if (item.text.indexOf('失败') >= 0 || item.text.indexOf('未完成') >= 0 || item.text.indexOf('警告') >= 0) cls += ' log-warn';
+      else if (item.text.indexOf('──') === 0) cls += ' log-head';
+      return '<span class="' + cls + '"><span class="log-time">[' + esc(item.time) + ']</span>' + esc(item.text) + '</span>';
+    }).join('');
+    ['miniLogAds', 'miniLogSys', 'fullLog'].forEach(function (id) {
+      var el = document.getElementById(id);
+      el.innerHTML = html;
+      el.scrollTop = el.scrollHeight;
+    });
+  }
+  function appendLog(time, text) {
+    logLines.push({ time: time, text: text });
+    if (logLines.length > 300) logLines.shift();
+    renderLogs();
+  }
+  function esc(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  document.getElementById('btnClearLog').addEventListener('click', function () {
+    logLines = [];
+    renderLogs();
+  });
+  document.getElementById('btnCopyLog').addEventListener('click', function () {
+    var raw = logLines.map(function (i) { return '[' + i.time + '] ' + i.text; }).join('\r\n');
+    if (raw) post('copyText', { value: raw });
+  });
+  document.getElementById('btnCopyAudit').addEventListener('click', function () {
+    var raw = document.getElementById('auditBox').innerText;
+    if (raw) post('copyText', { value: raw });
+  });
+
+  function setPill(id, text, kind) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = text;
+    el.className = 'pill' + (kind ? (' ' + kind) : '');
+  }
+
+  function applyState(d) {
+    // 1. Prominent Emulator & MAA cards
+    var mCard = document.getElementById('envMumuCard');
+    mCard.className = 'env-card' + (!d.found ? ' is-err' : (!d.androidOnline ? ' is-warn' : ''));
+    document.getElementById('envMumuVer').textContent = d.found ? ('v' + d.version) : '未检测到';
+    document.getElementById('tagMumuCustom').classList.toggle('show', !!d.mumuIsCustom);
+    document.getElementById('envMumuPath').textContent = d.found
+      ? (d.installPath + (d.androidOnline ? ('  ·  端口 ' + String(d.activeSerial || '').replace('127.0.0.1:', '')) : '  ·  模拟器尚未启动'))
+      : '未自动检测到安装目录，请点右侧「选择目录」手动指定';
+    setPill('envMumuPill', !d.found ? '未检测到' : (d.androidOnline ? '已启动在线' : '已定位 · 未启动'), !d.found ? 'err' : (d.androidOnline ? 'ok' : 'warn'));
+    document.getElementById('btnPickMumu').classList.toggle('emph', !d.found);
+    document.getElementById('btnResetMumu').style.display = d.mumuIsCustom ? 'inline-block' : 'none';
+
+    var maaCard = document.getElementById('envMaaCard');
+    maaCard.className = 'env-card' + (!d.maaPath && !d.maaRunning ? ' is-warn' : '');
+    document.getElementById('envMaaDll').textContent = d.maaEnhancedCaptureReady ? '增强截图完好' : '未找到截图接口';
+    document.getElementById('tagMaaCustom').classList.toggle('show', !!d.maaIsCustom);
+    document.getElementById('envMaaPath').textContent = d.maaPath
+      ? (d.maaPath + '  ·  复用官方 ADB，不干扰连接')
+      : '未自动发现 MAA，可点右侧「选择目录」指定（ADB 保护已生效）';
+    setPill('envMaaPill', d.maaRunning ? '运行中 · 保护中' : (d.maaPath ? '已定位 · 就绪' : '未定位'), d.maaRunning || d.maaPath ? 'ok' : 'warn');
+    document.getElementById('btnPickMaa').classList.toggle('emph', !d.maaPath && !d.maaRunning);
+    document.getElementById('btnResetMaa').style.display = d.maaIsCustom ? 'inline-block' : 'none';
+
+    // 2. Hero score ring & summary
+    var layers = 0;
+    if (d.firewallApplied) layers++;
+    if (d.startupIndexCleared && d.startupImagesCleared) layers++;
+    if (d.androidOnline && d.componentsDisabled) layers++;
+    if (d.androidOnline && d.overlayRestricted) layers++;
+    if (d.androidOnline && d.guestNetworkApplied) layers++;
+    if (d.startupHelperEnabled) layers++;
+    var circ = 175.93;
+    document.getElementById('scoreArc').style.strokeDashoffset = (circ * (1 - layers / 6)).toFixed(2);
+    document.getElementById('scoreText').textContent = layers + '/6';
+    document.getElementById('heroTitle').textContent = d.summaryTitle || '';
+    document.getElementById('heroDesc').textContent = !d.found
+      ? '尚未定位到 MuMuPlayer 国际版安装目录，请先在顶部卡片点击「选择目录」手动指定安装路径。'
+      : (d.androidOnline
+          ? '当前已连接到 Android 实例，点击右侧按钮即可一次性完成全部 6 层广告防护或完整恢复。'
+          : '当前模拟器未启动：Windows 端防护可立即处理；启动模拟器后再点一次「全面去除广告」即可补齐 Android 端规则。');
+
+    // 3. 6-layer shield grid (100% Chinese)
+    setPill('pFw', d.firewallApplied ? '已拦截' : '未启用', d.firewallApplied ? 'ok' : '');
+    setPill('pSplash', (d.startupIndexCleared && d.startupImagesCleared) ? '已清理' : (d.startupIndexCleared ? '仅清空索引' : '未处理'),
+      (d.startupIndexCleared && d.startupImagesCleared) ? 'ok' : (d.startupIndexCleared ? 'warn' : ''));
+    if (d.androidOnline) {
+      setPill('pComp', d.componentsDisabled ? '已禁用' : '未禁用', d.componentsDisabled ? 'ok' : 'warn');
+      setPill('pOverlay', d.overlayRestricted ? '已限制' : '未限制', d.overlayRestricted ? 'ok' : 'warn');
+      setPill('pNet', d.guestNetworkApplied ? '已过滤' : '未过滤', d.guestNetworkApplied ? 'ok' : 'warn');
+    } else {
+      setPill('pComp', '模拟器未启动', '');
+      setPill('pOverlay', '模拟器未启动', '');
+      setPill('pNet', '模拟器未启动', '');
+    }
+    setPill('pHelper', d.startupHelperEnabled ? '已启用' : '未启用', d.startupHelperEnabled ? 'ok' : '');
+
+    // 4. Update & Perf cards
+    setPill('pUpdate', d.updateDisabled ? '已禁用更新' : '未禁用更新', d.updateDisabled ? 'ok' : '');
+    document.getElementById('txtUpdateStatus').textContent = d.updateStatus || '';
+
+    setPill('pPerf', d.perfApplied ? '已精简' : (d.perfPartial ? '部分生效' : '未精简'), d.perfApplied ? 'ok' : (d.perfPartial ? 'warn' : ''));
+    document.getElementById('txtPerfStatus').textContent = d.perfSummary || '';
+    document.getElementById('btnLegacyFps').style.display = d.hasLegacyFpsBackup ? 'inline-flex' : 'none';
+
+    // 5. MAA & Compatibility
+    setPill('pMaaGuard', d.maaRunning ? '保护中' : (d.maaPath ? '已就绪' : '待命'), d.maaRunning || d.maaPath ? 'ok' : '');
+    document.getElementById('descMaaGuard').textContent = d.maaPath
+      ? ('已定位 MAA：' + d.maaPath + '，全程复用官方 ADB 且不中断连接')
+      : '未自动定位到 MAA 目录，ADB 零侵入保护仍照常生效';
+    setPill('pMaaDll', d.maaEnhancedCaptureReady ? '接口完好' : '未找到', d.maaEnhancedCaptureReady ? 'ok' : 'warn');
+    if (d.androidOnline) {
+      var apkOk = d.storeEnabled && d.xapkReady && d.systemInstallerEnabled;
+      setPill('pApk', apkOk ? '完整可用' : '需核查', apkOk ? 'ok' : 'warn');
+      document.getElementById('descApk').textContent = apkOk
+        ? 'MuMu 商店主包、XAPK 安装服务与 Android 系统安装器全部启用'
+        : '检测到部分安装组件未启用，请重新检测或恢复商店状态';
+    } else {
+      setPill('pApk', '待开机校验', '');
+      document.getElementById('descApk').textContent = '模拟器未启动；规则设计绝不停用商店主包或系统安装器';
+    }
+    if (d.stateDir) document.getElementById('txtStateDir').textContent = d.stateDir;
+  }
+
+  function setBusy(busy) {
+    ['btnRescan','btnPickMumu','btnResetMumu','btnPickMaa','btnResetMaa','btnApplyAds','btnRestoreAds','btnDisableUpd','btnRestoreUpd','btnTrimPerf','btnRestorePerf','btnLegacyFps','btnRunAudit'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.disabled = !!busy;
+    });
+  }
+
+  if (window.chrome && window.chrome.webview) {
+    window.chrome.webview.addEventListener('message', function (ev) {
+      var msg = ev.data;
+      if (!msg || !msg.type) return;
+      if (msg.type === 'theme') setThemeUi(msg.pref, msg.isDark);
+      else if (msg.type === 'busy') setBusy(msg.value);
+      else if (msg.type === 'log') appendLog(msg.time, msg.text);
+      else if (msg.type === 'state') applyState(msg.data);
+      else if (msg.type === 'audit') document.getElementById('auditBox').textContent = msg.text || '';
+    });
+  }
+
+  post('ready');
+})();
+</script>
+</body>
+</html>

@@ -33,7 +33,9 @@ namespace MuMuClean
                 throw new InvalidOperationException("未确认实例身份，未注册启动助手。");
             int instance = (port - 16384) / 32;
             string manager = Path.Combine(Path.GetDirectoryName(adb), "MuMuManager.exe");
-            var record = new System.Web.Script.Serialization.JavaScriptSerializer().Deserialize<System.Collections.Generic.Dictionary<string, object>>(Cleaner.Run(manager, "info -v " + instance).Output);
+            System.Collections.Generic.Dictionary<string, object> record = null;
+            try { record = new System.Web.Script.Serialization.JavaScriptSerializer().Deserialize<System.Collections.Generic.Dictionary<string, object>>(Cleaner.Run(manager, "info -v " + instance).Output); }
+            catch { record = null; }
             if (record == null || !record.ContainsKey("created_timestamp") || !record.ContainsKey("adb_port") || Convert.ToInt32(record["adb_port"]) != port)
                 throw new InvalidOperationException("无法确认实例创建记录，未注册启动助手。");
             string created = Convert.ToString(record["created_timestamp"], System.Globalization.CultureInfo.InvariantCulture);
@@ -44,6 +46,7 @@ namespace MuMuClean
                     throw new InvalidOperationException("启动项名称被其他程序占用，未覆盖原启动项。");
                 Stop();
                 Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
+                LocalRecovery.ClearReadOnly(FilePath);
                 using (Stream input = Assembly.GetExecutingAssembly().GetManifestResourceStream("MuMuClean.Startup.exe"))
                 {
                     if (input == null) throw new InvalidOperationException("程序没有包含启动助手。");
@@ -66,7 +69,7 @@ namespace MuMuClean
             using (RegistryKey key = Registry.CurrentUser.OpenSubKey(RunKey, true))
                 if (key != null && String.Equals(key.GetValue(RunName) as string, Command, StringComparison.OrdinalIgnoreCase)) key.DeleteValue(RunName, false);
             Stop();
-            if (File.Exists(FilePath)) File.Delete(FilePath);
+            LocalRecovery.SafeDelete(FilePath);
             using (RegistryKey settings = Registry.CurrentUser.OpenSubKey("Software\\MuMuClean", true))
                 if (settings != null) { settings.DeleteValue("StartupAdb", false); settings.DeleteValue("StartupInstance", false); settings.DeleteValue("StartupCreated", false); settings.DeleteValue("StartupStateDirectory", false); }
         }
@@ -82,7 +85,11 @@ namespace MuMuClean
                     try
                     {
                         if (String.Equals(process.MainModule.FileName, FilePath, StringComparison.OrdinalIgnoreCase))
-                            throw new InvalidOperationException("启动助手仍在退出，未覆盖或删除运行中的文件。请稍后重试。");
+                        {
+                            process.Kill();
+                            if (!process.WaitForExit(2500))
+                                throw new InvalidOperationException("启动助手仍在退出，未覆盖或删除运行中的文件。请稍后重试。");
+                        }
                     }
                     catch (System.ComponentModel.Win32Exception)
                     {

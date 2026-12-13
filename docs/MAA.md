@@ -10,6 +10,14 @@
 
 广告网络规则只针对原桌面和商店的应用身份。明日方舟和普通用户 App 不在名单内；增强截图和触控没有被替换或代理。
 
+## 2.0.0 / MuMuPlayer 国际版 6.8.20.0（Android 15）
+
+MuMuPlayer 国际版 `6.8.20.0`（Android 15）与 `MAA` 实机联调确认：
+
+- 全面去广告（6/6）、禁用更新、后台冗余精简（停用 `MuMuPlayerRemoteService` 及 8 个遥测组件）全程生效期间，`MAA` 保持在线，`127.0.0.1:16384` 连接不中断，`external_renderer_ipc.dll` 与 `MAA\config\gui.new.json` 零改动。
+- `MuMuStartup.exe` 随模拟器重启自动恢复 Android 端规则后，商店主包、系统安装器、`XApkInstallerActivity`、`InstallLocalApkService` 与 `pm install-create` 会话均保持可用，`max_frame_rate` 与 `renderer_mode` 零改动。
+- 一键恢复后 6/6 全部归零，防火墙规则、服务启动类型、开屏缓存目录与 `MuMuNxUpdater.exe` 全部按原始哈希还原。
+
 ## 1.5.0 / Android 12
 
 MuMu 5.30.2.3616 / Android 12、MAA 6.21.4：主实例、可选 Root 框架开启实例、回退后的免 Root 实例均完成连接，每轮五次有效 PNG 和触控接口检查。主实例与免 Root 临时实例另外验证了 MuMu 增强截图，实际选用 `MumuExtras`；普通触控使用 `maatouch`。

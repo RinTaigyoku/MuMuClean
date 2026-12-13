@@ -1,8 +1,14 @@
 # 第三方组件
 
-项目本身为 MIT 许可。Root 配置包不打包进 EXE，也不在本仓库重新分发；仅在选择可选 Root 功能时，从下列上游发布地址下载原文件，校验后使用。第三方项目各自遵守原许可。
+项目本身为 MIT 许可。2.0 起已移除旧版第三方 Root 下载入口，仅保留界面所需的官方 WebView2 绑定库（附完整官方许可文件），其余历史组件说明保留作归档。
 
-## KitsuneMagisk
+## Microsoft Edge WebView2 SDK
+
+- 版本：`Microsoft.Web.WebView2 1.0.2903.40`（`Microsoft.Web.WebView2.Core.dll`、`Microsoft.Web.WebView2.WinForms.dll`、`WebView2Loader.dll`）
+- 用途：渲染 2.0 主界面（系统自带 Microsoft Edge WebView2 Runtime），缓存目录固定在程序同级 `.webview2-data`。
+- 许可：见仓库内 [`lib/webview2/LICENSE.txt`](../lib/webview2/LICENSE.txt)。
+
+## KitsuneMagisk（仅 1.5.x 历史版本）
 
 - 项目和源码：[Jordan231111/KitsuneMagisk](https://github.com/Jordan231111/KitsuneMagisk)
 - 固定源码提交：[`5869bd7f9612e1f07e7ec07420afb8f11b868cf6`](https://github.com/Jordan231111/KitsuneMagisk/tree/5869bd7f9612e1f07e7ec07420afb8f11b868cf6)

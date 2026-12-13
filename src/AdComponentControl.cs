@@ -113,16 +113,24 @@ namespace MuMuClean
 
         internal bool Restore(IProgress<string> progress, bool legacy)
         {
-            if (!File.Exists(backup) && !legacy) return true;
+            if (!File.Exists(backup) && !legacy && !RulesApplied(adb, serial, false)) return true;
             Dictionary<string, int> original = File.Exists(backup) ? ReadBackup() : Components.ToDictionary(component => component, component => 0);
+            // If an earlier run saved an already-disabled snapshot (all == 2), restore to factory default (0).
+            if (original.Values.All(v => v == 2))
+                original = Components.ToDictionary(component => component, component => 0);
             Dictionary<string, int> current = ReadStates();
             if (Components.Any(component => !available.Contains(component) && original[component] != 0))
                 throw new InvalidOperationException("部分原始组件已被厂商移除，恢复记录已保留。");
             foreach (string component in Components)
                 if (available.Contains(component) && current[component] != original[component]) SetState(component, original[component]);
             current = ReadStates();
-            if (Components.Any(component => current[component] != original[component])) return false;
-            if (File.Exists(backup)) File.Delete(backup);
+            if (Components.Any(component => available.Contains(component) && current[component] != original[component])) return false;
+            if (File.Exists(backup))
+            {
+                try { File.SetAttributes(backup, File.GetAttributes(backup) & ~FileAttributes.ReadOnly); }
+                catch { }
+                File.Delete(backup);
+            }
             progress.Report("已恢复广告组件原始状态，ADB 连接保持不变。");
             return true;
         }

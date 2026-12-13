@@ -20,6 +20,7 @@ namespace MuMuClean
         [DllImport("user32.dll")] static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr module, WindowEvent callback, uint pid, uint thread, uint flags);
         [DllImport("user32.dll")] static extern bool UnhookWinEvent(IntPtr hook);
         [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out uint pid);
+        [DllImport("kernel32.dll")] static extern bool SetProcessWorkingSetSize(IntPtr process, IntPtr minSize, IntPtr maxSize);
         static readonly ConcurrentDictionary<int, byte> seen = new ConcurrentDictionary<int, byte>();
         static readonly CancellationTokenSource stopping = new CancellationTokenSource();
         static WindowEvent callback;
@@ -61,6 +62,7 @@ namespace MuMuClean
                     if (hook == IntPtr.Zero) { wait.Unregister(null); return; }
                     foreach (Process process in Process.GetProcessesByName("MuMuNxDevice"))
                         using (process) Check(process.Id);
+                    TrimIdleMemory();
                     try { Application.Run(context); }
                     finally { stopping.Cancel(); UnhookWinEvent(hook); wait.Unregister(null); }
                 }
@@ -77,10 +79,38 @@ namespace MuMuClean
 
         static void Check(int pid)
         {
+            PruneExitedPids();
             try { using (Process process = Process.GetProcessById(pid)) if (process.ProcessName != "MuMuNxDevice") return; }
             catch { return; }
             if (!seen.TryAdd(pid, 0)) return;
-            Task.Run(() => ResumeAtStartup(pid));
+            Task.Run(() => {
+                try { ResumeAtStartup(pid); }
+                finally { TrimIdleMemory(); }
+            });
+        }
+
+        static void PruneExitedPids()
+        {
+            if (seen.Count == 0) return;
+            foreach (int tracked in seen.Keys)
+            {
+                bool alive = false;
+                try { using (Process p = Process.GetProcessById(tracked)) alive = !p.HasExited && p.ProcessName == "MuMuNxDevice"; }
+                catch { alive = false; }
+                byte ignored;
+                if (!alive) seen.TryRemove(tracked, out ignored);
+            }
+        }
+
+        static void TrimIdleMemory()
+        {
+            try
+            {
+                GC.Collect(GC.MaxGeneration, GCCollectionMode.Optimized, false);
+                using (Process self = Process.GetCurrentProcess())
+                    SetProcessWorkingSetSize(self.Handle, (IntPtr)(-1), (IntPtr)(-1));
+            }
+            catch { }
         }
 
         static void ResumeAtStartup(int pid)

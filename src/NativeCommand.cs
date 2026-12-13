@@ -27,10 +27,15 @@ namespace MuMuClean
                     legacy = (FileVersionInfo.GetVersionInfo(file).FileVersion ?? "").StartsWith("5.30.2", StringComparison.Ordinal);
                     duration.Restart();
                 }
+                string exeName = Path.GetFileName(file) ?? "";
+                bool utf8Exe = String.Equals(exeName, "adb.exe", StringComparison.OrdinalIgnoreCase)
+                    || String.Equals(exeName, "MuMuManager.exe", StringComparison.OrdinalIgnoreCase);
+                Encoding enc = utf8Exe ? Encoding.UTF8 : Encoding.Default;
                 using (var process = Process.Start(new ProcessStartInfo(file, arguments) {
                     UseShellExecute = false, CreateNoWindow = true,
                     RedirectStandardOutput = true, RedirectStandardError = true,
-                    StandardOutputEncoding = Encoding.UTF8
+                    StandardOutputEncoding = enc,
+                    StandardErrorEncoding = enc
                 }))
                 {
                     Task<string> output = process.StandardOutput.ReadToEndAsync(), error = process.StandardError.ReadToEndAsync();

@@ -6,3 +6,4 @@ tools/*.exe
 *.suo
 *.pdb
 *.log
+.webview2-data/
