@@ -1,7 +1,5 @@
 # MuMuClean
 
-<img src="assets/icon-transparent.png" width="112" alt="MuMuClean">
-
 给 **MuMuPlayer国际版（Global）** 用的去广告、禁更新提示、清后台冗余进程工具。只适配国际版，国服版我自己没装也不打算适配。
 
 之前1.x的界面是我自己随便写的，实在太丑了。2.0干脆整体重做了一遍，换成WebView2，风格按我主页那套莱茵生命+偏macOS的质感来，支持浅色、深色和跟随Windows系统自动切换。顶部可以直接看模拟器和MAA的路径状态，检测不到也能手动选目录。
