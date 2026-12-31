@@ -560,7 +560,7 @@
           <line x1="93" y1="35" x2="111" y2="35" stroke="currentColor" stroke-width="5.6" stroke-linecap="round"/>
         </svg>
         <div class="brand-text" data-drag="1">
-          <div class="brand-name" data-drag="1">MuMuClean <span class="brand-ver">2.0</span></div>
+          <div class="brand-name" data-drag="1">MuMuClean <span class="brand-ver">3.0.0</span></div>
           <div class="brand-sub" data-drag="1">RHINE LAB · 国际版专精</div>
         </div>
       </div>
@@ -690,8 +690,8 @@
             </div>
             <div class="shield-item">
               <div class="shield-text">
-                <div class="shield-title">Android 广告与追踪组件</div>
-                <div class="shield-desc">精准停用 4 个广告追踪组件，完整保留商店与安装服务</div>
+                <div class="shield-title">Android 广告与自启弹窗组件</div>
+                <div class="shield-desc">精准停用 9 个广告与开机自启弹窗组件，完整保留商店与安装服务</div>
               </div>
               <span class="pill" id="pComp">未检测</span>
             </div>
@@ -705,7 +705,7 @@
             <div class="shield-item">
               <div class="shield-text">
                 <div class="shield-title">桌面与商店推广域名过滤</div>
-                <div class="shield-desc">仅按 UID 拦截原桌面与商店的推广请求，不波及用户游戏</div>
+                <div class="shield-desc">仅按 UID 拦截原桌面与商店的 6 个推广域名，不波及用户游戏</div>
               </div>
               <span class="pill" id="pNet">未检测</span>
             </div>
@@ -862,12 +862,12 @@
                 <span class="rhine-tag">02</span>
                 <span class="card-title">程序信息与安全说明</span>
               </div>
-              <span class="card-sub-tag">RHINE LAB · v2.0.0</span>
+              <span class="card-sub-tag">RHINE LAB · v3.0.0</span>
             </div>
             <div class="card-body">
               <div class="about-grid">
                 <div class="about-text">
-                  <div><strong>MuMuClean 2.0</strong> · 专用于 MuMuPlayer 国际版 · 由 <strong>RinTaigyoku</strong> 维护</div>
+                  <div><strong>MuMuClean 3.0.0</strong> · 专用于 MuMuPlayer 国际版 · 由 <strong>RinTaigyoku</strong> 维护</div>
                   <div>恢复点目录：<code id="txtStateDir">C:\ProgramData\MuMuAdCleaner</code>（用于一键精确恢复，请勿手动删除）</div>
                   <div>程序无任何遥测上报；关闭主窗口后零后台驻留；启动助手仅靠窗口事件按需触发（空闲 CPU 0%），不拖慢模拟器与 MAA。</div>
                 </div>
@@ -958,9 +958,9 @@
   function renderLogs() {
     var html = logLines.map(function (item) {
       var cls = 'log-line';
-      if (item.text.indexOf('PASS') >= 0 || item.text.indexOf('已生效') >= 0 || item.text.indexOf('完成') >= 0 || item.text.indexOf('恢复') >= 0) cls += ' log-ok';
-      else if (item.text.indexOf('失败') >= 0 || item.text.indexOf('未完成') >= 0 || item.text.indexOf('警告') >= 0) cls += ' log-warn';
+      if (item.text.indexOf('失败') >= 0 || item.text.indexOf('未完成') >= 0 || item.text.indexOf('警告') >= 0) cls += ' log-warn';
       else if (item.text.indexOf('──') === 0) cls += ' log-head';
+      else if (item.text.indexOf('PASS') >= 0 || item.text.indexOf('已生效') >= 0 || item.text.indexOf('完成') >= 0 || item.text.indexOf('恢复') >= 0) cls += ' log-ok';
       return '<span class="' + cls + '"><span class="log-time">[' + esc(item.time) + ']</span>' + esc(item.text) + '</span>';
     }).join('');
     ['miniLogAds', 'miniLogSys', 'fullLog'].forEach(function (id) {

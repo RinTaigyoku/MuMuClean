@@ -39,7 +39,7 @@ namespace MuMuClean
                 }))
                 {
                     Task<string> output = process.StandardOutput.ReadToEndAsync(), error = process.StandardError.ReadToEndAsync();
-                    if (!process.WaitForExit(15000)) { process.Kill(); return new Result { Code = -1, Output = "命令超时，已结束本次命令进程。" }; }
+                    if (!process.WaitForExit(15000)) { try { process.Kill(); } catch { } return new Result { Code = -1, Output = "命令超时，已结束本次命令进程。" }; }
                     if (!Task.WaitAll(new Task[] { output, error }, 2000))
                         return new Result { Code = -1, Output = "命令已退出，但输出通道没有及时关闭。" };
                     return new Result { Code = process.ExitCode, Output = output.Result + error.Result };

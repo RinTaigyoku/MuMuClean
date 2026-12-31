@@ -14,6 +14,11 @@ namespace MuMuClean
     sealed class AdComponentControl
     {
         internal static readonly string[] Components = {
+            "com.mumu.store/.BootReceiver",
+            "com.mumu.store/com.mumu.login_handler.LoginServerReceiver",
+            "com.mumu.store/fake.com.android.providers.downloads.DownloadReceiver",
+            "com.mumu.store/.install.ThrowableReceiver",
+            "com.mumu.store/.widget.receiver.WidgetOperateReceiver",
             "com.mumu.store/.widget.appWidgetProvider.AdBannerWidgetProvider",
             "com.mumu.store/.widget.appWidgetProvider.DailyDiscoveryWidgetProvider",
             "com.mumu.store/.track.AdTrackingReceiver",
@@ -23,6 +28,12 @@ namespace MuMuClean
         readonly bool legacy12;
         HashSet<string> available = new HashSet<string>();
 
+        internal static string CanonicalClassName(string component)
+        {
+            string cls = component.Substring(component.IndexOf('/') + 1);
+            return cls.StartsWith(".", StringComparison.Ordinal) ? "com.mumu.store" + cls : cls;
+        }
+
         static HashSet<string> Declared(string dump)
         {
             var names = new HashSet<string>();
@@ -31,7 +42,7 @@ namespace MuMuClean
                 string name = match.Groups[1].Value;
                 if (name.StartsWith(".", StringComparison.Ordinal)) name = "com.mumu.store" + name;
                 foreach (string component in Components)
-                    if ("com.mumu.store" + component.Substring(component.IndexOf('/') + 1) == name) names.Add(component);
+                    if (CanonicalClassName(component) == name) names.Add(component);
             }
             return names;
         }
@@ -83,7 +94,7 @@ namespace MuMuClean
             backup = Path.Combine(stateDirectory, "components-" + id + ".ini");
         }
 
-        internal void Apply(IProgress<string> progress, bool migrateLegacy)
+        internal void Apply(IProgress<string> progress, bool migrateLegacy, bool allowWriteBackup = true)
         {
             if (NativeOnlyAndroid12(adb, serial))
             {
@@ -94,37 +105,68 @@ namespace MuMuClean
             if (available.Count == 0) throw new InvalidOperationException("当前商店未发现已知广告组件，未将未知版本显示为已完成。");
             if (!File.Exists(backup))
             {
+                if (!allowWriteBackup) return;
                 Directory.CreateDirectory(Path.GetDirectoryName(backup));
                 using (var file = new FileStream(backup, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 using (var writer = new StreamWriter(file, new UTF8Encoding(false)))
                     foreach (string component in Components)
                         writer.WriteLine(component + "=" + ((migrateLegacy && index == "0" && current[component] == 2) ? 0 : current[component]));
             }
-            ReadBackup(); // Never continue with an incomplete recovery record.
+            else if (allowWriteBackup)
+            {
+                Dictionary<string, int> existing = ReadBackup(false);
+                bool missingNew = Components.Any(c => !existing.ContainsKey(c));
+                if (missingNew)
+                {
+                    foreach (string component in Components)
+                        if (!existing.ContainsKey(component))
+                            existing[component] = (migrateLegacy && index == "0" && current[component] == 2) ? 0 : current[component];
+                    try { File.SetAttributes(backup, File.GetAttributes(backup) & ~FileAttributes.ReadOnly); }
+                    catch { }
+                    using (var file = new FileStream(backup, FileMode.Create, FileAccess.Write, FileShare.None))
+                    using (var writer = new StreamWriter(file, new UTF8Encoding(false)))
+                        foreach (string component in Components)
+                            writer.WriteLine(component + "=" + existing[component]);
+                }
+            }
+            ReadBackup(allowWriteBackup); // Never continue with an incomplete recovery record.
+            bool changed = false;
             foreach (string component in available)
             {
                 if (current[component] == 2) continue;
                 SetState(component, 2);
+                changed = true;
             }
             Dictionary<string, int> final = ReadStates();
             if (available.Any(component => final[component] != 2)) throw new InvalidOperationException("广告组件未全部关闭，恢复点已保留。");
-            progress.Report("已通过 MuMu 官方管理通道关闭当前版本的 " + available.Count + " 个广告组件；没有切换 root 开关或重启 ADB。");
+            if (changed) WaitForRestrictionsFlush(available, null, progress);
+            progress.Report("已通过 MuMu 官方管理通道关闭当前版本的 " + available.Count + " 个广告与开机自启弹窗组件；没有切换 root 开关或重启 ADB。");
         }
 
         internal bool Restore(IProgress<string> progress, bool legacy)
         {
             if (!File.Exists(backup) && !legacy && !RulesApplied(adb, serial, false)) return true;
-            Dictionary<string, int> original = File.Exists(backup) ? ReadBackup() : Components.ToDictionary(component => component, component => 0);
+            Dictionary<string, int> original = File.Exists(backup) ? ReadBackup(false) : Components.ToDictionary(component => component, component => 0);
+            foreach (string component in Components)
+                if (!original.ContainsKey(component)) original[component] = 0;
             // If an earlier run saved an already-disabled snapshot (all == 2), restore to factory default (0).
             if (original.Values.All(v => v == 2))
                 original = Components.ToDictionary(component => component, component => 0);
             Dictionary<string, int> current = ReadStates();
             if (Components.Any(component => !available.Contains(component) && original[component] != 0))
                 throw new InvalidOperationException("部分原始组件已被厂商移除，恢复记录已保留。");
+            bool changed = false;
+            var clearedFromDisabled = new HashSet<string>();
             foreach (string component in Components)
-                if (available.Contains(component) && current[component] != original[component]) SetState(component, original[component]);
+                if (available.Contains(component) && current[component] != original[component])
+                {
+                    SetState(component, original[component]);
+                    if (original[component] != 2) clearedFromDisabled.Add(component);
+                    changed = true;
+                }
             current = ReadStates();
             if (Components.Any(component => available.Contains(component) && current[component] != original[component])) return false;
+            if (changed) WaitForRestrictionsFlush(null, clearedFromDisabled, progress);
             if (File.Exists(backup))
             {
                 try { File.SetAttributes(backup, File.GetAttributes(backup) & ~FileAttributes.ReadOnly); }
@@ -135,18 +177,43 @@ namespace MuMuClean
             return true;
         }
 
-        Dictionary<string, int> ReadBackup()
+        internal bool DismissPopupAdOverlay(IProgress<string> progress)
+        {
+            if (NativeOnlyAndroid12(adb, serial)) return false;
+            string winDump = NativeCommand.Run(adb, "-s " + serial + " shell dumpsys window windows").Output;
+            bool hasStoreOverlay = false;
+            foreach (string block in Regex.Split(winDump, @"(?m)^  Window #\d+ "))
+            {
+                if (block.Contains("package=com.mumu.store")
+                    && block.Contains("ty=APPLICATION_OVERLAY")
+                    && block.Contains("mViewVisibility=0x0"))
+                {
+                    hasStoreOverlay = true;
+                    break;
+                }
+            }
+            if (!hasStoreOverlay) return false;
+            // Never interrupt an active APK/XAPK installation service.
+            string svcDump = NativeCommand.Run(adb, "-s " + serial + " shell dumpsys activity services com.mumu.store").Output;
+            if (svcDump.Contains("InstallLocalApkService")) return false;
+            Shell("rm -rf /data/user/0/com.mumu.store/cache/image_manager_disk_cache/* 2>/dev/null; am force-stop com.mumu.store");
+            if (progress != null) progress.Report("检测到商店开屏广告悬浮窗，已清理广告缓存并关闭当前弹窗。");
+            return true;
+        }
+
+        Dictionary<string, int> ReadBackup(bool requireComplete)
         {
             var states = new Dictionary<string, int>();
             foreach (string line in File.ReadAllLines(backup))
             {
+                if (String.IsNullOrWhiteSpace(line)) continue;
                 int equal = line.LastIndexOf('='), state;
                 if (equal < 1 || !Int32.TryParse(line.Substring(equal + 1), out state) || state < 0 || state > 2) throw new InvalidOperationException("组件恢复记录不完整，已停止修改。");
                 string name = line.Substring(0, equal);
                 if (!Components.Contains(name) || states.ContainsKey(name)) throw new InvalidOperationException("组件恢复记录不匹配，已停止修改。");
                 states.Add(name, state);
             }
-            if (states.Count != Components.Length) throw new InvalidOperationException("组件恢复记录缺少项目，已停止修改。");
+            if (states.Count == 0 || (requireComplete && states.Count != Components.Length)) throw new InvalidOperationException("组件恢复记录缺少项目，已停止修改。");
             return states;
         }
 
@@ -173,12 +240,44 @@ namespace MuMuClean
                 if (section == 0) continue;
                 foreach (string component in Components)
                 {
-                    string name = component.Substring(component.IndexOf('/') + 1);
-                    if (name.StartsWith(".", StringComparison.Ordinal)) name = "com.mumu.store" + name;
+                    string name = CanonicalClassName(component);
                     if (value == name || value == component) states[component] = section;
                 }
             }
             return states;
+        }
+
+        // Android 15 PackageManagerService writes package-restrictions.xml with ~10s debounce.
+        // Wait for persistence + sync so an immediate emulator restart never loses component state.
+        void WaitForRestrictionsFlush(HashSet<string> mustContainDisabled, HashSet<string> mustNotContainDisabled, IProgress<string> progress)
+        {
+            if (legacy12) { Shell("sync"); return; }
+            if (progress != null) progress.Report("正在同步组件状态到系统磁盘，确保立即重启模拟器也不失效…");
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            while (sw.ElapsedMilliseconds < 12000)
+            {
+                string xml = null;
+                if (mustContainDisabled != null && mustContainDisabled.Count > 0)
+                {
+                    xml = Shell("cat /data/system/users/0/package-restrictions.xml 2>/dev/null").Output;
+                    if (mustContainDisabled.All(c => xml.Contains(CanonicalClassName(c))))
+                    {
+                        Shell("sync");
+                        return;
+                    }
+                }
+                else if (mustNotContainDisabled != null && mustNotContainDisabled.Count > 0)
+                {
+                    xml = Shell("cat /data/system/users/0/package-restrictions.xml 2>/dev/null").Output;
+                    if (!String.IsNullOrEmpty(xml) && mustNotContainDisabled.All(c => !xml.Contains(CanonicalClassName(c))))
+                    {
+                        Shell("sync");
+                        return;
+                    }
+                }
+                System.Threading.Thread.Sleep(1000);
+            }
+            Shell("sync");
         }
 
         void SetState(string component, int state)

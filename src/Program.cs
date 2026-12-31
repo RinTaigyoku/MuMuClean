@@ -5,8 +5,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyDescription("MuMuPlayer Global 可逆去广告、更新控制与后台精简工具（Rhine Lab Edition）")]
 [assembly: System.Reflection.AssemblyCompany("RinTaigyoku")]
 [assembly: System.Reflection.AssemblyProduct("MuMuClean")]
-[assembly: System.Reflection.AssemblyVersion("2.0.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.0.0.0")]
+[assembly: System.Reflection.AssemblyVersion("3.0.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("3.0.0.0")]
 
 namespace MuMuClean
 {

@@ -400,7 +400,7 @@ namespace MuMuClean
                 if (initial)
                 {
                     PushLog("环境检测完成：" + info.SummaryTitle);
-                    string report = await Task.Run(() => cleaner.AdAudit());
+                    string report = await Task.Run(() => cleaner.AdAudit(info));
                     Post(new { type = "audit", text = report });
                 }
             }
@@ -464,12 +464,12 @@ namespace MuMuClean
                 SummaryTitle = "全面去广告已生效 · 原桌面与安装能力完好"
             };
             PushScanInfo(sample);
-            PushLog("── MuMuClean 2.0 · Rhine Lab Analysis OS 界面自检 ──");
+            PushLog("── MuMuClean " + Cleaner.AppVersion + " · Rhine Lab Analysis OS 界面自检 ──");
             PushLog("环境检测完成：已定位 MuMuPlayer 国际版（E:\\MuMuPlayerGlobal）与 MAA（E:\\MAA）。");
             PushLog("全部 6 层广告防护、版本更新控制与后台冗余精简均已就绪，帧率与用户应用零改动。");
             Post(new {
                 type = "audit",
-                text = "══════════ MuMuClean 2.0 全面只读体检报告 ══════════\n"
+                text = "══════════ MuMuClean " + Cleaner.AppVersion + " 全面只读体检报告 ══════════\n"
                      + "目标产品：MuMuPlayer 国际版  v6.8.20.0（E:\\MuMuPlayerGlobal）\n"
                      + "[01 // 广告拦截覆盖]  通过 · 6/6 层已生效（WebView / 开屏缓存 / 组件 / 悬浮窗 / UID 域名 / 启动助手）\n"
                      + "[02 // APK/XAPK 保护]  通过 · MuMu 商店主包、XAPK 安装器与 Android 系统安装器完整启用\n"

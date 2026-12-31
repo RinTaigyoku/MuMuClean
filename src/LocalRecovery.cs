@@ -75,7 +75,7 @@ namespace MuMuClean
             if (dirs.Length == 0) return false;
             Directory.CreateDirectory(Path.GetDirectoryName(archivePath));
             string temp = archivePath + ".tmp";
-            if (File.Exists(temp)) File.Delete(temp);
+            SafeDelete(temp);
             using (var zip = ZipFile.Open(temp, ZipArchiveMode.Create))
             {
                 foreach (string dir in dirs)

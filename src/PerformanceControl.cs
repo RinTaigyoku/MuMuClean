@@ -301,7 +301,7 @@ namespace MuMuClean
                 throw new InvalidOperationException("旧帧率备份格式无效。");
             NativeCommand.Result set = NativeCommand.Run(manager, "setting -v 0 --key max_frame_rate --value " + target);
             if (set.Code != 0) throw new InvalidOperationException("恢复帧率失败：" + set.Output);
-            File.Delete(backup);
+            LocalRecovery.SafeDelete(backup);
             return "已将旧版记录的帧率恢复为 " + target + " FPS。";
         }
 

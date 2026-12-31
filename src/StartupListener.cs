@@ -21,7 +21,8 @@ namespace MuMuClean
         [DllImport("user32.dll")] static extern bool UnhookWinEvent(IntPtr hook);
         [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out uint pid);
         [DllImport("kernel32.dll")] static extern bool SetProcessWorkingSetSize(IntPtr process, IntPtr minSize, IntPtr maxSize);
-        static readonly ConcurrentDictionary<int, byte> seen = new ConcurrentDictionary<int, byte>();
+        static readonly ConcurrentDictionary<int, int> activeWorkers = new ConcurrentDictionary<int, int>();
+        static readonly ConcurrentDictionary<int, string> lastBootId = new ConcurrentDictionary<int, string>();
         static readonly CancellationTokenSource stopping = new CancellationTokenSource();
         static WindowEvent callback;
         static string adb, manager, instance, created, stateDirectory;
@@ -82,23 +83,28 @@ namespace MuMuClean
             PruneExitedPids();
             try { using (Process process = Process.GetProcessById(pid)) if (process.ProcessName != "MuMuNxDevice") return; }
             catch { return; }
-            if (!seen.TryAdd(pid, 0)) return;
+            if (!activeWorkers.TryAdd(pid, 1)) return;
             Task.Run(() => {
                 try { ResumeAtStartup(pid); }
-                finally { TrimIdleMemory(); }
+                finally
+                {
+                    int ignored;
+                    activeWorkers.TryRemove(pid, out ignored);
+                    TrimIdleMemory();
+                }
             });
         }
 
         static void PruneExitedPids()
         {
-            if (seen.Count == 0) return;
-            foreach (int tracked in seen.Keys)
+            if (lastBootId.Count == 0) return;
+            foreach (int tracked in lastBootId.Keys)
             {
                 bool alive = false;
                 try { using (Process p = Process.GetProcessById(tracked)) alive = !p.HasExited && p.ProcessName == "MuMuNxDevice"; }
                 catch { alive = false; }
-                byte ignored;
-                if (!alive) seen.TryRemove(tracked, out ignored);
+                string ignored;
+                if (!alive) lastBootId.TryRemove(tracked, out ignored);
             }
         }
 
@@ -117,10 +123,19 @@ namespace MuMuClean
         {
             var deadline = Stopwatch.StartNew();
             bool matched = false;
+            bool policyPreApplied = false;
             long lastConnect = -3000;
             int target;
             if (!Int32.TryParse(instance, out target)) return;
             string serial = "127.0.0.1:" + (16384 + target * 32);
+            var policy = new GuestAdPolicy(manager, target);
+            // If this same PID already applied rules for the current Android boot_id and they are active, exit immediately (0 idle cost).
+            string prevBoot;
+            if (lastBootId.TryGetValue(pid, out prevBoot))
+            {
+                string curBoot = Execute(manager, "sh -v " + instance + " --cmd \"cat /proc/sys/kernel/random/boot_id\"").Trim();
+                if (!String.IsNullOrEmpty(curBoot) && curBoot == prevBoot && policy.Active()) return;
+            }
             while (!stopping.IsCancellationRequested && deadline.ElapsedMilliseconds < 120000)
             {
                 try
@@ -132,23 +147,34 @@ namespace MuMuClean
                         if (match < 0) return;
                         matched = match > 0;
                     }
+                    // Apply iptables via native MuMuManager channel as early as possible (before adbd/BootReceiver race).
+                    if (matched && !policyPreApplied)
+                    {
+                        try
+                        {
+                            policy.Apply();
+                            policyPreApplied = true;
+                        }
+                        catch { }
+                    }
                     bool online = matched && Execute(adb, "-s " + serial + " get-state").Trim() == "device";
-                    if (matched && !online && deadline.ElapsedMilliseconds - lastConnect >= 3000)
+                    if (matched && !online && deadline.ElapsedMilliseconds - lastConnect >= 2000)
                     {
                         Execute(adb, "connect " + serial);
                         lastConnect = deadline.ElapsedMilliseconds;
                     }
                     if (online)
                     {
-                        var policy = new GuestAdPolicy(manager, target);
-                        policy.Apply();
+                        if (!policyPreApplied || !policy.Active()) policy.Apply();
                         // netd may still initialize its rules during boot. Recheck after Android is ready.
                         CompleteStartup(policy, serial, pid, deadline);
+                        string bootId = Execute(manager, "sh -v " + instance + " --cmd \"cat /proc/sys/kernel/random/boot_id\"").Trim();
+                        if (!String.IsNullOrEmpty(bootId)) lastBootId[pid] = bootId;
                         return;
                     }
                 }
                 catch { /* The management channel may precede mounted Android data. Retry only during startup. */ }
-                stopping.Token.WaitHandle.WaitOne(750);
+                stopping.Token.WaitHandle.WaitOne(policyPreApplied ? 600 : 300);
             }
         }
 
@@ -159,12 +185,25 @@ namespace MuMuClean
                 try { using (Process process = Process.GetProcessById(pid)) if (process.HasExited) return; }
                 catch { return; }
                 if (Execute(adb, "-s " + serial + " shell getprop sys.boot_completed").Trim() == "1") break;
-                stopping.Token.WaitHandle.WaitOne(750);
+                stopping.Token.WaitHandle.WaitOne(500);
             }
             if (stopping.IsCancellationRequested || deadline.ElapsedMilliseconds >= 120000) return;
             if (!policy.Active()) policy.Apply();
-            // A legacy ROM can provision the store during its first startup.
-            new AdComponentControl(adb, serial, stateDirectory).Apply(new QuietProgress(), false);
+            // A legacy ROM or update can re-enable store receivers during startup.
+            // Run in read-only backup mode (asInvoker may not have write access to ProgramData)
+            // and isolate exceptions so popup dismissal always runs.
+            AdComponentControl control = null;
+            try
+            {
+                control = new AdComponentControl(adb, serial, stateDirectory);
+                control.Apply(new QuietProgress(), false, false);
+            }
+            catch { }
+            if (control != null)
+            {
+                try { control.DismissPopupAdOverlay(null); }
+                catch { }
+            }
         }
 
         sealed class QuietProgress : IProgress<string> { public void Report(string message) { } }

@@ -65,7 +65,7 @@ namespace MuMuClean
 
         string DisableCore(IProgress<string> progress)
         {
-            if (File.Exists(record) && !File.Exists(executable))
+            if (IsDisabled())
             {
                 EnsureFirewallRule(true);
                 return "MuMu 更新提示已处于禁用状态。";

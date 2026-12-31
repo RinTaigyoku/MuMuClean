@@ -18,7 +18,10 @@ namespace MuMuClean
         const string LegacyMarker = "MuMuClean-Ads-v1";
         internal static readonly string[] AdHosts = {
             "api.mumuglobal.com",
+            "store-api.mumuglobal.com",
             "pro-api.mumuplayer.com",
+            "mumu-global.fp.ps.easebar.com",
+            "fcount-api.webapp.163.com",
             "event.sc.gearupportal.com"
         };
 
@@ -86,6 +89,16 @@ namespace MuMuClean
         internal void Apply()
         {
             using (var gate = new ManagementLock(index)) ApplyCore();
+        }
+
+        internal void ClearStoreAdCache()
+        {
+            try
+            {
+                using (var gate = new ManagementLock(index))
+                    shell("rm -rf /data/user/0/com.mumu.store/cache/image_manager_disk_cache/* 2>/dev/null; true");
+            }
+            catch { }
         }
 
         void ApplyCore()

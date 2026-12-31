@@ -56,7 +56,7 @@ namespace MuMuClean
     sealed class Cleaner
     {
         const string RulePrefix = "MuMuClean-";
-        internal const string AppVersion = "2.0.0";
+        internal const string AppVersion = "3.0.0";
         internal static readonly string CommonStateDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "MuMuAdCleaner");
 
         static string StateDir
@@ -85,7 +85,18 @@ namespace MuMuClean
             string version = found ? GetVersion(root) : "未安装";
             bool legacyWindows = found && version.StartsWith("5.30.2", StringComparison.Ordinal);
 
-            bool fw = legacyWindows || FirewallRuleExists(RulePrefix + "MainCEF");
+            bool fw = legacyWindows;
+            if (!fw && found)
+            {
+                string mainCef = Path.Combine(root, "nx_main", "CefView", "CefViewWing.exe");
+                string dev15Cef = Path.Combine(root, "nx_device", "15.0", "shell", "CefView", "CefViewWing.exe");
+                string dev12Cef = Path.Combine(root, "nx_device", "12.0", "shell", "CefView", "CefViewWing.exe");
+                bool anyCef = File.Exists(mainCef) || File.Exists(dev15Cef) || File.Exists(dev12Cef);
+                fw = anyCef
+                    && (!File.Exists(mainCef) || FirewallRuleExists(RulePrefix + "MainCEF"))
+                    && (!File.Exists(dev15Cef) || FirewallRuleExists(RulePrefix + "DeviceCEF"))
+                    && (!File.Exists(dev12Cef) || FirewallRuleExists(RulePrefix + "Device12CEF"));
+            }
             string siPath = StartupIndex();
             bool startupIndex = File.Exists(siPath)
                 && (File.GetAttributes(siPath) & FileAttributes.ReadOnly) != 0
@@ -262,9 +273,11 @@ namespace MuMuClean
                         p.Report("已确认 MuMu 商店与 APK/XAPK 安装服务保持启用。");
                         ApplyOverlay(adb, serial, p);
                     }
+                    AdComponentControl componentControl = null;
                     try
                     {
-                        new AdComponentControl(adb, serial, StateDir).Apply(p, legacyComponents);
+                        componentControl = new AdComponentControl(adb, serial, StateDir);
+                        componentControl.Apply(p, legacyComponents);
                     }
                     catch (Exception error)
                     {
@@ -272,8 +285,16 @@ namespace MuMuClean
                         p.Report("组件处理未完整完成：" + error.Message);
                     }
 
-                    GuestAdPolicy.ForDevice(adb, serial).Apply();
-                    p.Report("已对原桌面与商店 UID 应用 IPv4/IPv6 推广域名规则（覆盖 api.mumuglobal.com 等已确认域名）；用户 App 与游戏流量完全不受影响。");
+                    GuestAdPolicy policy = GuestAdPolicy.ForDevice(adb, serial);
+                    policy.Apply();
+                    policy.ClearStoreAdCache();
+                    p.Report("已对原桌面与商店 UID 应用 IPv4/IPv6 推广域名规则（覆盖 api.mumuglobal.com、store-api.mumuglobal.com 等 6 个广告域名）并清理广告图缓存；用户 App 与游戏流量完全不受影响。");
+
+                    if (componentControl != null)
+                    {
+                        try { componentControl.DismissPopupAdOverlay(p); }
+                        catch { }
+                    }
 
                     if (!AndroidIsolation.Remove(adb, serial, p))
                         throw new InvalidOperationException("旧隔离组件未完全移除，恢复记录已保留。");
@@ -363,11 +384,11 @@ namespace MuMuClean
             return restored ? "已完整恢复到去广告之前的状态！建议重启 MuMuPlayer。" : "Windows 端已恢复，Android 端尚待在线恢复（恢复记录已保留）。";
         }
 
-        public string AdAudit()
+        public string AdAudit(ScanInfo existing = null)
         {
-            ScanInfo info = Scan();
+            ScanInfo info = existing ?? Scan();
             var lines = new List<string>();
-            lines.Add("══════════ MuMuClean 2.0 全面只读体检报告 ══════════");
+            lines.Add("══════════ MuMuClean " + AppVersion + " 全面只读体检报告 ══════════");
             lines.Add("检测时间：" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
             lines.Add("目标产品：MuMuPlayer 国际版  " + (info.Found ? ("v" + info.Version) : "未找到"));
             lines.Add("安装路径：" + (info.InstallPath ?? "未找到"));
@@ -941,7 +962,30 @@ namespace MuMuClean
             if (!sniPro.StartsWith("000016", StringComparison.Ordinal))
                 throw new InvalidOperationException("SNI pro-api hex self-test failed: " + sniPro);
 
-            // Verify GuestAdPolicy accepts both legacy v1 and new v2 chains, and rejects foreign rules
+            if (!AdComponentControl.Components.Contains("com.mumu.store/.BootReceiver")
+                || !AdComponentControl.Components.Contains("com.mumu.store/com.mumu.login_handler.LoginServerReceiver")
+                || !AdComponentControl.Components.Contains("com.mumu.store/fake.com.android.providers.downloads.DownloadReceiver")
+                || !AdComponentControl.Components.Contains("com.mumu.store/.install.ThrowableReceiver")
+                || !AdComponentControl.Components.Contains("com.mumu.store/.widget.receiver.WidgetOperateReceiver"))
+                throw new InvalidOperationException("Startup popup ad receivers missing from ad component list");
+            if (AdComponentControl.CanonicalClassName("com.mumu.store/.BootReceiver") != "com.mumu.store.BootReceiver"
+                || AdComponentControl.CanonicalClassName("com.mumu.store/com.mumu.login_handler.LoginServerReceiver") != "com.mumu.login_handler.LoginServerReceiver"
+                || AdComponentControl.CanonicalClassName("com.mumu.store/fake.com.android.providers.downloads.DownloadReceiver") != "fake.com.android.providers.downloads.DownloadReceiver")
+                throw new InvalidOperationException("CanonicalClassName self-test failed");
+            if (!GuestAdPolicy.AdHosts.Contains("store-api.mumuglobal.com")
+                || !GuestAdPolicy.AdHosts.Contains("mumu-global.fp.ps.easebar.com"))
+                throw new InvalidOperationException("Updated popup ad hosts missing from GuestAdPolicy");
+
+            // Verify GuestAdPolicy accepts both legacy v1 (3-host) and new v2 (6-host) chains, and rejects foreign rules
+            string v1LegacyRules = "-P OUTPUT ACCEPT\n-N MUMUCLEAN_ADS_V1\n"
+                + "-A MUMUCLEAN_ADS_V1 -p tcp -m tcp --dport 443 -m string --hex-string \"|" + GuestAdPolicy.BuildSniHex("api.mumuglobal.com") + "|\" --algo kmp -j REJECT --reject-with tcp-reset\n"
+                + "-A MUMUCLEAN_ADS_V1 -p tcp -m tcp --dport 80 -m string --string \"Host: api.mumuglobal.com\" --algo kmp -j REJECT --reject-with tcp-reset\n"
+                + "-A MUMUCLEAN_ADS_V1 -p tcp -m tcp --dport 443 -m string --hex-string \"|" + GuestAdPolicy.BuildSniHex("pro-api.mumuplayer.com") + "|\" --algo kmp -j REJECT --reject-with tcp-reset\n"
+                + "-A MUMUCLEAN_ADS_V1 -p tcp -m tcp --dport 80 -m string --string \"Host: pro-api.mumuplayer.com\" --algo kmp -j REJECT --reject-with tcp-reset\n"
+                + "-A MUMUCLEAN_ADS_V1 -p tcp -m tcp --dport 443 -m string --hex-string \"|" + GuestAdPolicy.BuildSniHex("event.sc.gearupportal.com") + "|\" --algo kmp -j REJECT --reject-with tcp-reset\n"
+                + "-A MUMUCLEAN_ADS_V1 -p tcp -m tcp --dport 80 -m string --string \"Host: event.sc.gearupportal.com\" --algo kmp -j REJECT --reject-with tcp-reset\n"
+                + "-A OUTPUT -m owner --uid-owner 10042 -m comment --comment MuMuClean-Ads-v1 -j MUMUCLEAN_ADS_V1\n";
+            GuestAdPolicy.ValidateOwnershipForTest(v1LegacyRules);
             string v2Rules = "-P OUTPUT ACCEPT\n-N MUMUCLEAN_ADS_V1\n"
                 + "-A MUMUCLEAN_ADS_V1 -p tcp -m tcp --dport 443 -m string --hex-string \"|" + GuestAdPolicy.BuildSniHex("api.mumuglobal.com") + "|\" --algo kmp -j REJECT --reject-with tcp-reset\n"
                 + "-A MUMUCLEAN_ADS_V1 -p tcp -m tcp --dport 80 -m string --string \"Host: api.mumuglobal.com\" --algo kmp -j REJECT --reject-with tcp-reset\n"

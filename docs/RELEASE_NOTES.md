@@ -1,24 +1,30 @@
-# MuMuClean 2.0.0
+# MuMuClean 3.0.0
 
-这版基本算把整个程序重做了一遍，只给 **MuMuPlayer国际版（Global）** 用，不适配国服版。
+这版重点解决了MuMuPlayer国际版（Android 15）开机进桌面后依然弹出全屏开屏广告的问题，同时把整套代码按高标准复查了一遍，修掉几处隐藏Bug并优化了启动与恢复速度。依然只适配 **MuMuPlayer国际版（Global）**，所有开关独立可逆。
 
 ## 这次改了什么
 
-- **界面重做**：以前自己随手写的那套界面确实太难看了，2.0换成WebView2重写了全部UI，按莱茵生命风格+偏macOS的质感来，支持浅色、深色和跟随Windows系统自动切换，窗口可以自由缩放。
-- **顶部环境定位 + 手动选目录**：直接把MuMuPlayer国际版和MAA的路径、在线状态摆在最上面。如果装在非默认盘符扫不到，点「选择目录」自己指一下就行，选到`nx_main`子目录也会自动往上找根目录。
-- **去广告补全 + 完整可逆**：新增`pro-api.mumuplayer.com`、`event.sc.gearupportal.com`域名过滤（依然只对原桌面和商店UID生效，不碰游戏和其他App），加上开屏缓存图片目录的可逆备份清理。顺手修掉了只读备份删不掉、以及旧版把悬浮窗权限误备份成`ignore`导致点恢复没反应的Bug。
-- **去掉30FPS降帧，改成后台冗余进程精简**：停掉不开模拟器也在后台挂着的`MuMuPlayerRemoteService`（连带清掉3个远程子进程），并按SHA-256可逆隔离8个统计/崩溃上报组件。不降帧率上限，不动CPU、内存、显存和Vulkan设置。
-- **禁更新提示 & MAA保护**：`MuMuNxUpdater.exe`停用加防火墙双保险，随时按原始哈希恢复；全程复用MuMu自带ADB，不重启ADB、不切root、不动`external_renderer_ipc.dll`和MAA配置，保留完整APK/XAPK安装链路。
-- **轻量化收尾**：启动助手`MuMuStartup.exe`平时空闲0% CPU、跑完自动回收内存；主程序WebView2缓存放在同级`.webview2-data`不占C盘，关窗口就彻底退出。
+- **彻底解决Android 15开机全屏开屏弹窗广告**：`com.mumu.store`本身带系统UID，会直接绕过`appops`悬浮窗限制在开机阶段拉起广告弹窗。3.0把精准禁用清单扩充到9个广告与开机自启广播，修掉全包名组件匹配漏判的问题，并增加Android 15 `package-restrictions.xml` 落盘等待与`sync`，改完立刻重启模拟器也不会掉状态。
+- **6域名UID精准过滤 + 广告图缓存清理**：仅针对原桌面（`app.lawnchair`）和商店（`com.mumu.store`）的UID拦截6个推广域名（新增`store-api.mumuglobal.com`、`mumu-global.fp.ps.easebar.com`、`fcount-api.webapp.163.com`），不波及任何用户游戏和应用；同步清空商店本地广告图缓存，并在检测到广告悬浮窗时安全兜底关闭（安装APK/XAPK期间绝不打断）。
+- **启动助手升级（消除开机竞态）**：`MuMuStartup.exe`现在会在`adbd`起来之前就走官方管理通道抢先挂好规则，按`boot_id`识别同PID原地重启；同时修掉了非管理员开机自启时遇到旧恢复点可能抛权限异常的问题。平时依旧是事件驱动，空闲0% CPU。
+- **速度优化与细节修补**：
+  - 主程序启动合并了重复的环境扫描，打开速度快了一倍左右。
+  - 恢复广告组件改为检测落盘后立即返回，不再死等满12秒。
+  - 修掉了日志里「未完成」误染绿色、仅校验单条CEF防火墙规则、更新器禁用未校验备份哈希以及命令超时竞态等细节问题。
+
+## 从2.0.0升级说明
+
+直接用新版打开点一次 **「全面去除广告」** 即可自动把旧版4组件恢复点、3域名链和`C:\ProgramData\MuMuAdCleaner\MuMuStartup.exe`平滑升级到3.0.0，不需要先还原。
 
 ## 实机验证范围
 
-在 **MuMuPlayer国际版 6.8.20.0（Android 15）** + **MAA** 同时运行的环境下完整跑通了：
-- 全面去广告（6/6）→ 重启模拟器验证启动助手自动恢复规则 → 一键全部还原（6/6归零、防火墙/服务/开屏缓存/更新器/上报组件全部按哈希复原，无残留）。
-- 规则生效期间验证商店主包、`XApkInstallerActivity`、`InstallLocalApkService`、系统安装器与`pm install-create`会话正常，ADB不断开，`max_frame_rate`与`renderer_mode`零改动。
+在 **MuMuPlayer国际版 6.8.20.0（Android 15）** + **MAA** 环境下完整跑通了：
+- 全面去广告（6/6）→ 冷重启模拟器静置观察，无任何开屏悬浮弹窗、商店广告进程未拉起、广告缓存为空 → 一键恢复原状与再应用往返校验通过。
+- 验证`com.mumu.store`主包、`XApkInstallerActivity`、`InstallLocalApkService`、系统安装器与MAA增强截图DLL完好，ADB零重启，FPS与渲染器零改动。
+- 非管理员权限实测启动助手只读校验与弹窗兜底路径通过，WebView2浅色/深色/边界状态/窄窗口10项UI自检全部通过。
 
 ## 下载与使用
 
-下载 **`MuMuClean-2.0.0-win-x64.zip`** 解压到任意文件夹，以管理员身份运行里面的 `MuMuClean.exe` 即可（**同目录的三个WebView2 DLL不要删**，启动助手已内嵌在exe里）。
+下载 **`MuMuClean-3.0.0-win-x64.zip`** 解压到任意文件夹，以管理员身份运行里面的 `MuMuClean.exe` 即可（**同目录的三个WebView2 DLL不要删**，启动助手已内嵌在exe里）。
 
 后续官方改广告链路时规则可能仍需要跟着更新，不承诺永久无广告。
